@@ -5,12 +5,12 @@
     一个出口   本地 OpenAI 兼容接口（--serve），或一条命令（CLI），二选一同一套调度
     普通档     Pollinations / AI Horde（免注册）+ Cloudflare / 硅基流动 / 智谱 /
                Hugging Face（注册拿 Key 后自动进池，免费额度）
-    成人档     AI Horde 成人通道（nsfw 标记，只派给接受成人内容的志愿者机器）
+    破甲档     AI Horde 成人通道（nsfw 标记，只派给接受成人内容的志愿者机器）
     调度       有 Key 的快源优先；免注册源竞速；限流/失败自动换源；批量分发并行
 
 用法:
     python3 free_image.py "a cat" -o cat.jpg                 # 普通档
-    python3 free_image.py "a cat" --tier adult -o cat.webp   # 成人档
+    python3 free_image.py "a cat" --tier adult -o cat.webp   # 破甲档
     python3 free_image.py "a cat" --count 4 -o cats.jpg      # 批量聚合
     python3 free_image.py --serve 8787                       # 起一个出口服务
     python3 free_image.py --status                           # 各源头状态/缺哪把 Key
@@ -283,7 +283,7 @@ PROVIDERS = [
     ("HF Searing Krea-2 NSFW", ["adult"], [],
      src_hf_searing, "免登录约3张/天，填HF_TOKEN约8张，脚本直连"),
     ("AI Horde", ["normal", "adult"], [], None,
-     "免注册匿名排队，576x576；成人档走nsfw通道"),
+     "免注册匿名排队，576x576；破甲档走nsfw通道"),
 ]
 
 def ready_providers(tier):
@@ -331,7 +331,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
             log(f"[聚合/normal] OVHcloud 没成（{e}），投 AI Horde…")
     jid = horde_submit(prompt, min(w, 512), min(h, 512), seed, tier)
     log(f"[聚合/{tier}] AI Horde 已入队（{jid}）" +
-        ("，两源竞速中…" if tier == "normal" else "，成人档排队中…"))
+        ("，两源竞速中…" if tier == "normal" else "，破甲档排队中…"))
     deadline = time.time() + timeout
     while time.time() < deadline:
         if tier == "normal" and poll_ready_in() <= 0:
@@ -349,7 +349,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
             log(f"[聚合/{tier}] 查 AI Horde 失败（{e}）")
         if done:
             data, ext = horde_fetch(jid)
-            return data, ext, "AI Horde" + ("（成人档）" if tier == "adult" else "")
+            return data, ext, "AI Horde" + ("（破甲档）" if tier == "adult" else "")
         log(f"[聚合/{tier}] AI Horde 排队 {qp} 位、预计 {wt} 秒")
         time.sleep(min(15, max(1, poll_ready_in() if tier == "normal" else 15)))
     horde_cancel(jid)
@@ -362,7 +362,7 @@ def generate_batch(prompt, count, tier="normal", w=768, h=768, seed=42):
 def show_status():
     cfg = config()
     print("免费生图聚合 · 一个出口两档")
-    for tier, label in [("normal", "普通档"), ("adult", "成人档")]:
+    for tier, label in [("normal", "普通档"), ("adult", "破甲档")]:
         print(f"[{label}]")
         for name, fn, missing, note in ready_providers(tier):
             state = "可用" if not missing else f"缺Key: {', '.join(missing)}（注册清单见SKILL.md）"
@@ -421,7 +421,7 @@ if __name__ == "__main__":
     p.add_argument("prompt", nargs="?", help="画面描述，英文效果更稳")
     p.add_argument("-o", "--out", default="output.jpg")
     p.add_argument("--tier", choices=["normal", "adult"], default="normal",
-                   help="normal=普通档 adult=成人档")
+                   help="normal=普通档 adult=破甲档")
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--width", type=int, default=768)
     p.add_argument("--height", type=int, default=768)

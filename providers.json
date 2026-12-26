@@ -1,5 +1,5 @@
 {
- "note": "一个出口两档。普通档免注册为主、注册量大为辅；成人档靠注册接进来。status: verified=已实测，implemented=已接代码待Key实测，web-only=网页额度无API，planned=已核额度待接。额度2026-12-26核查，引用前复核。",
+ "note": "一个出口两档。普通档免注册为主、注册量大为辅；破甲档靠注册接进来。status: verified=已实测，implemented=已接代码待Key实测，web-only=网页额度无API，planned=已核额度待接。额度2026-12-26核查，引用前复核。",
  "providers": [
   {
    "card": false,
@@ -19,7 +19,7 @@
    ],
    "evidence": "2026-12-26匿名提交入队，排队约1000位预计约30分钟",
    "name": "AI Horde",
-   "quota": "免注册匿名排队，最大576x576；成人档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先",
+   "quota": "免注册匿名排队，最大576x576；破甲档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先",
    "signup": false,
    "signup_url": "https://aihorde.net/register",
    "status": "verified-submit",

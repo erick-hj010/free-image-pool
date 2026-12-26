@@ -2,7 +2,7 @@
 ![cover](cover.png)
 
 
-**给 Muse 用的免费聚合出图技能：可免费生图，包含各网站免费额度注册接口。** 不用付费、不用绑卡：免注册源开箱可用；你注册过的网站，把 Key 填进来，免费额度自动汇进同一个出口。普通档、成人档分开，调度自动，谁快谁出、限流自动换源。
+**给 Muse 用的免费聚合出图技能：可免费生图，包含各网站免费额度注册接口。** 不用付费、不用绑卡：免注册源开箱可用；你注册过的网站，把 Key 填进来，免费额度自动汇进同一个出口。普通档、破甲档分开，调度自动，谁快谁出、限流自动换源。
 
 ![示例](examples/cat-window.jpg)
 
@@ -13,13 +13,13 @@
 ```bash
 python3 free_image.py --status                                    # 看哪几家可用、缺哪把Key
 python3 free_image.py "an orange tabby cat by a window" -o cat.jpg  # 普通档出图
-python3 free_image.py "a cat" --tier adult -o cat.webp              # 成人档出图
+python3 free_image.py "a cat" --tier adult -o cat.webp              # 破甲档出图
 python3 free_image.py "a cat" --count 4 -o cats.jpg                 # 批量
 ```
 
 提示词英文更稳。打印「成了」并写明来自哪个源头，才算出图成功。
 
-**免注册开箱体验**：普通档三源自动调度——Pollinations（约3秒，每45秒一张）、OVHcloud SDXL（约11秒，每分钟2张）、AI Horde（排队兜底）。装上技能不用注册任何账号，短期生图丝滑；连出多张自动换源，不用等冷却。成人档免注册接口只有 AI Horde 成人通道（排队慢，未真出图实测）；快路线是智能体浏览器代操作 Perchance（2026-12-26 实测泳装档流程通，内衣档实测通，深水档云浏览器实测通）。
+**免注册开箱体验**：普通档三源自动调度——Pollinations（约3秒，每45秒一张）、OVHcloud SDXL（约11秒，每分钟2张）、AI Horde（排队兜底）。装上技能不用注册任何账号，短期生图丝滑；连出多张自动换源，不用等冷却。破甲档免注册接口只有 AI Horde 成人通道（排队慢，未真出图实测）；快路线是智能体浏览器代操作 Perchance（2026-12-26 实测泳装档流程通，内衣档实测通，深水档云浏览器实测通）。
 
 ## 填 Key 加量（你注册的接进来）
 
@@ -42,7 +42,7 @@ python3 free_image.py "a cat" --count 4 -o cats.jpg                 # 批量
 python3 free_image.py --serve 8787
 curl http://127.0.0.1:8787/v1/images/generations \
   -H "Content-Type: application/json" \
-  -d '{"model":"free-normal","prompt":"a cat"}'   # 成人档 model 换 free-adult
+  -d '{"model":"free-normal","prompt":"a cat"}'   # 破甲档 model 换 free-adult
 ```
 
 返回 `data[0].b64_json`，另带 `provider`（实际出图的源头）和 `tier`。`GET /v1/models`、`GET /providers` 看档位与各源就绪状态。给智能体的说明在 `SKILL.md`。
@@ -54,7 +54,7 @@ curl http://127.0.0.1:8787/v1/images/generations \
 | 源头 | 注册 | 免费额度 | 状态 |
 |---|---|---|---|
 | Pollinations Classic | 不用 | 免注册，每IP每45秒一张，最大768x768，JPEG带标志 | ✅ 实测 |
-| AI Horde | 不用 | 免注册匿名排队，最大576x576；成人档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先 | verified-submit |
+| AI Horde | 不用 | 免注册匿名排队，最大576x576；破甲档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先 | verified-submit |
 | Perchance | 不用 | 网页免注册无水印；浏览器代操作实测一次4张512x768；接口有人机验证 | ✅ 实测(泳装档) |
 | Cloudflare Workers AI | 注册 | 每天10,000 Neurons，FLUX.1 schnell约170张/天，UTC零点重置 | 已接代码 |
 | Runware | 注册 | 企业邮箱注册送$2，一次性，约1000张FLUX schnell | 已接代码 |
@@ -89,11 +89,11 @@ curl http://127.0.0.1:8787/v1/images/generations \
 | Civitai | 注册 | 每日免费Buzz，成人生成在civitai.red量小 | 网页 |
 | Venice.ai | 注册 | 免费版每天15张过滤版，成人需Pro | 网页 |
 
-成人档：靠注册接进来，量小但免费。成人内容只限虚构成年角色。
+破甲档：靠注册接进来，量小但免费。成人内容只限虚构成年角色。
 
 | 源头 | 注册 | 免费额度 | 状态 |
 |---|---|---|---|
-| AI Horde | 不用 | 免注册匿名排队，最大576x576；成人档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先 | verified-submit |
+| AI Horde | 不用 | 免注册匿名排队，最大576x576；破甲档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先 | verified-submit |
 | Perchance | 不用 | 网页免注册无水印；浏览器代操作实测一次4张512x768；接口有人机验证 | ✅ 实测(泳装档) |
 | PixAI | 注册 | 每天10,000积分约12张，成人需成年验证；以网页为主，接口待核 | 网页 |
 | Kyrune | 注册 | 新号10积分，之后每天3积分约2-6张+20批量；生图无公开API，网页使用 | 网页 |
@@ -111,11 +111,11 @@ curl http://127.0.0.1:8787/v1/images/generations \
 
 ## 说清短板
 
-免注册源慢：Pollinations 按IP限流，AI Horde 匿名排队可能几十分钟，成人档工人更少更慢。产量靠注册源每日额度拼，多注册几家就接近用不完。免费政策常变，本仓库只报核查过的，状态标在 providers.json。
+免注册源慢：Pollinations 按IP限流，AI Horde 匿名排队可能几十分钟，破甲档工人更少更慢。产量靠注册源每日额度拼，多注册几家就接近用不完。免费政策常变，本仓库只报核查过的，状态标在 providers.json。
 
 ## 验证口径（严谨版）
 - ✅ 实测：2026-12-26 真出图并亲眼看过（Pollinations、OVHcloud、硅基流动、Perchance 泳装档代操作）。
-- verified-submit：只验过提交入队，未等到出图（AI Horde 普通/成人档）。
+- verified-submit：只验过提交入队，未等到出图（AI Horde 普通/破甲档）。
 - 已接代码：代码写好、缺 Key 未真出图（Cloudflare、智谱、HF、Runware、Agnes）。
 - 网页/待接：额度为 2026-12-26 检索核查，未实测，引用前复核官网。
 成人尺度：默认PG-13过滤拦内衣档；用户本人勾18+关过滤后内衣档实测出图无拦截。深水档关过滤后实测正面全裸无遮挡出图（动漫风）；写实风实测通。

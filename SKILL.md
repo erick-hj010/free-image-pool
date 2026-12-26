@@ -1,6 +1,6 @@
 ---
 name: free-image-pool
-description: Muse 免费聚合出图技能。可免费生图：普通档免注册三源自动调度、成人档 Perchance 浏览器代操作；包含各网站免费额度注册接口清单，注册拿 Key 接进同一个出口加量。
+description: Muse 免费聚合出图技能。可免费生图：普通档免注册三源自动调度、破甲档 Perchance 浏览器代操作；包含各网站免费额度注册接口清单，注册拿 Key 接进同一个出口加量。
 ---
 
 # Muse 免费聚合出图技能（一个出口，两档）
@@ -11,7 +11,7 @@ description: Muse 免费聚合出图技能。可免费生图：普通档免注�
 
 - **一个出口**：本地 OpenAI 兼容接口，或一条命令，同一套调度。
 - **普通档** `free-normal`：免注册为主（Pollinations、AI Horde），注册量大为辅（Cloudflare 每天约170张、Runware 送$2、硅基流动、智谱、Hugging Face）。
-- **成人档** `free-adult`：快路线 Perchance 浏览器代操作（见下，深水实测通）；接口兜底 AI Horde 成人通道；量靠注册源 PixAI、Kyrune 网页额度与 Xavira API。成人内容只限虚构成年角色。
+- **破甲档** `free-adult`：快路线 Perchance 浏览器代操作（见下，深水实测通）；接口兜底 AI Horde 成人通道；量靠注册源 PixAI、Kyrune 网页额度与 Xavira API。成人内容只限虚构成年角色。
 - 调度自动：有 Key 的快源优先，免注册源竞速，限流/失败自动换源，用户不用选源头。
 
 ## 做法
@@ -22,11 +22,11 @@ python3 free_image.py --check   # 注册填Key后逐家验收真出图` 看哪�
 
    ```bash
    python3 free_image.py "<英文描述>" -o output.jpg            # 普通档
-   python3 free_image.py "<英文描述>" --tier adult -o out.webp # 成人档
+   python3 free_image.py "<英文描述>" --tier adult -o out.webp # 破甲档
    python3 free_image.py "<英文描述>" --count 4 -o outs.jpg    # 批量
    ```
 
-   或起出口给别的程序接：`python3 free_image.py --serve 8787`，然后 POST `http://127.0.0.1:8787/v1/images/generations`，`{"model":"free-normal","prompt":"..."}`（成人档 model 换 `free-adult`），返回 `data[0].b64_json`。
+   或起出口给别的程序接：`python3 free_image.py --serve 8787`，然后 POST `http://127.0.0.1:8787/v1/images/generations`，`{"model":"free-normal","prompt":"..."}`（破甲档 model 换 `free-adult`），返回 `data[0].b64_json`。
 3. 验收：打印「成了: 文件（N 字节，档位，来自 源头）」才算成功，把图发给用户。失败如实说，不要编造已出图。
 
 
@@ -62,20 +62,20 @@ Runware 注册送$2约1000张已接代码，填 `RUNWARE_API_KEY`；一次性待
 
 ## 限制（提前告诉用户）
 
-- 免注册源是慢车道：Pollinations 每45秒一张带标志、共享出口可能限流；AI Horde 匿名排队可能几十分钟，成人档工人更少、更慢。
+- 免注册源是慢车道：Pollinations 每45秒一张带标志、共享出口可能限流；AI Horde 匿名排队可能几十分钟，破甲档工人更少、更慢。
 - 注册源额度以官网当日为准，免费政策常变；接 Key 后先小样实测再批量。
 - 同提示词同种子出同一张，换图换 `--seed`。
 
-## 成人档免注册路线（2026-12-26 实测）
+## 破甲档免注册路线（2026-12-26 实测）
 
-成人档免注册接口只有 AI Horde（排队慢）。要快用浏览器代操作 Perchance：
+破甲档免注册接口只有 AI Horde（排队慢）。要快用浏览器代操作 Perchance：
 打开 perchance.org/ai-text-to-image-generator，无登录无验证，填英文提示词（虚构成年人物），
 默认 Professional Photo / Portrait / 一次 4 张，数十秒出图 512x768 无水印，连出无冷却。
 下载：图下 private save → 底部 private gallery → download。注意页面重渲染元素引用易失效，用视觉定位兜底。
 
 ## Perchance 浏览器代操作流（智能体照此执行，2026-12-26 实测）
 
-成人档快路线。智能体用自己的浏览器逐步操作，不要让用户自己点（年龄勾选除外）：
+破甲档快路线。智能体用自己的浏览器逐步操作，不要让用户自己点（年龄勾选除外）：
 1. 打开 perchance.org/ai-text-to-image-generator。无登录、无验证墙。
 2. 先设参数再填词：Art Style 切 Professional Photo（新环境默认 Painted Anime，不切出动漫图）、Shape 切 Portrait、How many 按需（默认4）。
 3. Description 框填英文提示词（虚构成年人物，写清年龄与 fictional；框里可能有旧词残留，先清空）。页面重渲染元素引用易失效，填不进用视觉定位。
@@ -93,8 +93,8 @@ Runware 注册送$2约1000张已接代码，填 `RUNWARE_API_KEY`；一次性待
 4. 跑 `python3 free_image.py --check` 验收该家真出图，通过才报用户「接好了」；失败按报错排查（Key 填错/额度未开通/模型名变化），排查不了换下一家并如实说。
 5. 一家接好再问用户要不要继续加，不一次注册一堆。
 
-## HF 无审查出图路线（成人档主力之一，每天实测）
+## HF 无审查出图路线（破甲档主力之一，每天实测）
 
-Hugging Face 上的无审查生图模型演示（Spaces）是成人档现成路子：不登录每天约3张、登录约8张量级，虚构成年人物。智能体操作：用应用直链（xxx.hf.space）打开，不用 Space 介绍页（有内容墙），填英文提示词生成，下载交付。注意 ZeroGPU 额度有限、常需登录 HF 账号、排队不稳定，适合每天定量出图，不适合批量；批量走 Perchance。浏览器代操作优先云浏览器，手机浏览器执行者对深水内容可能拒绝。
+Hugging Face 上的无审查生图模型演示（Spaces）是破甲档现成路子：不登录每天约3张、登录约8张量级，虚构成年人物。智能体操作：用应用直链（xxx.hf.space）打开，不用 Space 介绍页（有内容墙），填英文提示词生成，下载交付。注意 ZeroGPU 额度有限、常需登录 HF 账号、排队不稳定，适合每天定量出图，不适合批量；批量走 Perchance。浏览器代操作优先云浏览器，手机浏览器执行者对深水内容可能拒绝。
 
 实测两家（2026-12-26）：Searing Krea-2 NSFW（s9coy-searing-krea2-nsfw.hf.space，当日8掷全过6/8）；Krea2+Quiho去审查LoRA（2026-12-25日测，主人评最好一期）。
