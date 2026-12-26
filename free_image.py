@@ -272,6 +272,62 @@ def src_hf_searing(prompt, w, h, seed, tier):
                             return img.read(), "png"
     raise RuntimeError("HF Space 未返回图片（额度用完或排队超时）")
 
+
+def src_grexlabs(prompt, w, h, seed, tier):
+    """GrexLabs 免注册直连，匿名100次/天（2026-12-26实测）。"""
+    body = json.dumps({"model": "auto", "prompt": prompt,
+                       "size": f"{w}x{h}", "n": 1}).encode()
+    req = urllib.request.Request("https://www.grexlabs.in/api/v1/images/generations",
+        data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        d = json.loads(r.read())
+    url = d["data"][0].get("url")
+    if not url:
+        raise RuntimeError("GrexLabs 返回为空")
+    data = download(url)
+    return data, sniff_ext(data)
+
+def _gradio_space(host, endpoint, data, timeout=900):
+    headers = {"Content-Type": "application/json"}
+    tok = config().get("HF_TOKEN")
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+    req = urllib.request.Request(f"https://{host}/gradio_api/call/{endpoint}",
+        data=json.dumps({"data": data}).encode(), headers=headers)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        event_id = json.loads(r.read())["event_id"]
+    req = urllib.request.Request(f"https://{host}/gradio_api/call/{endpoint}/{event_id}",
+        headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        for line in r:
+            line = line.decode("utf-8", "ignore").strip()
+            if line.startswith("data:"):
+                payload = json.loads(line[5:])
+                if isinstance(payload, dict) and payload.get("error"):
+                    raise RuntimeError(f"HF Space: {payload['error']}")
+                def find_url(x):
+                    if isinstance(x, dict):
+                        if x.get("url"): return x["url"]
+                        for v in x.values():
+                            u = find_url(v)
+                            if u: return u
+                    if isinstance(x, list):
+                        for v in x:
+                            u = find_url(v)
+                            if u: return u
+                    return None
+                url = find_url(payload)
+                if url:
+                    data = download(url)
+                    return data, sniff_ext(data)
+    raise RuntimeError("HF Space 未返回图片（额度用完或排队超时）")
+
+def src_hf_pickullz(prompt, w, h, seed, tier):
+    """Pickullz Krea2-Plus 无审查Space，破甲轮换台（接口2026-12-26核通）。"""
+    return _gradio_space("pickullz-krea2-adult-nsfw-plus-zerogpu.hf.space", "generate",
+        [prompt, "ugly, low quality, deformed, bad anatomy, blurry, mutated hands",
+         "None", min(w, 1024), min(h, 1216), 8, 0.0, 1, seed, False, True])
+
 PROVIDERS = [
     ("Cloudflare Workers AI", ["normal"], ["CF_ACCOUNT_ID", "CF_API_TOKEN"],
      src_cloudflare, "每天10,000 Neurons，约170张FLUX"),
@@ -287,8 +343,12 @@ PROVIDERS = [
      src_agnes, "Image Flash促销$0，免费Key限速20次/分钟"),
     ("OVHcloud SDXL", ["normal"], [],
      src_ovh, "免注册免Key，每IP每分钟2张，2027-02-10退役"),
+    ("GrexLabs", ["normal"], [], src_grexlabs,
+     "免注册匿名100次/天，2026-12-26实测"),
     ("Pollinations", ["normal"], [], src_pollinations,
      "免注册，每IP每45秒一张，768x768带标志"),
+    ("HF Pickullz Krea2-Plus", ["adult"], [],
+     src_hf_pickullz, "无审查Space轮换台，接口核通，免登录约3张/天"),
     ("HF Searing Krea-2 NSFW", ["adult"], [],
      src_hf_searing, "免登录约3张/天，填HF_TOKEN约8张，脚本直连"),
     ("AI Horde", ["normal", "adult"], [], None,

@@ -934,6 +934,160 @@
    "signup_url": "https://huggingface.co/spaces",
    "quota": "HF无审查Space应用直链，不登录约3张/天、登录约8张；2026-12-25日测8掷全过3/8半过5/8，主人评最好一期",
    "status": "verified"
+  },
+  {
+   "name": "HF Pickullz Krea2-Adult-NSFW-Plus",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://pickullz-krea2-adult-nsfw-plus-zerogpu.hf.space",
+   "quota": "Krea2 Turbo+Quiho LoRA，/generate全命名参数1-4张，ZeroGPU访客额度，接口2026-12-26核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF Favely Qwen-Image-Uncensored-Omni",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://favely-qwen-image-uncensored-omni-demo.hf.space",
+   "quota": "Qwen-Image-2.1去审查，/text_to_image 5参Turbo8步，ZeroGPU，接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF Kenzie MOSS-Image-NSFW",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://kenzie-moss-image-nsfw-uncensored-lora-demo.hf.space",
+   "quota": "MOSS-Image+NSFW LoRA，/generate，ZeroGPU，接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF AAVV26 Krea2-Adult-NSFW-good",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://aavv26-krea2-adult-nsfw-good.hf.space",
+   "quota": "Krea2 uncensored batch，ZeroGPU，接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF Noct-Q Uncensored (imagejon)",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://imagejon-noct-q-uncensored-demo.hf.space",
+   "quota": "Noct Q Qwen-Image-2.1，/generate，ZeroGPU，接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF ClickyGPT NSFW Z-Image-Turbo",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://clickygpt-nsfw-z-image-turbo.hf.space",
+   "quota": "Z-Image-Turbo NSFW cpu-basic无额度墙速度存疑，/infer接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF Anthonyasi FLUX Anime Uncensored",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://anthonyasi-flux-anime-uncensored.hf.space",
+   "quota": "FLUX动漫去审查，ZeroGPU，接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "HF IbarakiDouji WAI-NSFW Illustrious",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://ibarakidouji-wai-nsfw-illustrious-sdxl.hf.space",
+   "quota": "二次元SDXL，ZeroGPU，接口核通",
+   "status": "verified-interface"
+  },
+  {
+   "name": "GrexLabs",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://www.grexlabs.in",
+   "quota": "免注册匿名100次/天，2026-12-26实测出图512无水印",
+   "status": "verified"
+  },
+  {
+   "name": "商汤 SenseNova",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://platform.sensenova.cn",
+   "quota": "公测每5小时1500次4K无水印，手机号注册，成人严禁",
+   "status": "planned"
+  },
+  {
+   "name": "VModel",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://vmodel.ai",
+   "quota": "新账号$10 free API calls不过期，免绑卡第三方转述",
+   "status": "planned"
+  },
+  {
+   "name": "Magic Hour",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://magichour.ai",
+   "quota": "邮箱注册送credits免绑卡，免费档640px，禁成人",
+   "status": "planned"
+  },
+  {
+   "name": "NavyAI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://api.navy",
+   "quota": "Discord注册150k tokens/天，生图模型非premium，张数未证实",
+   "status": "planned"
+  },
+  {
+   "name": "deAPI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://deapi.ai",
+   "quota": "验卡送$5约1361张，须验卡",
+   "status": "planned"
   }
  ],
  "updated": "2026-12-26"
