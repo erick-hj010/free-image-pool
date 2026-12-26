@@ -12,7 +12,7 @@ description: Muse 免费聚合出图技能。可免费生图：普通档免注�
 - **一个出口**：本地 OpenAI 兼容接口，或一条命令，同一套调度。
 - **普通档** `free-normal`：免注册为主（Pollinations、AI Horde），注册量大为辅（Cloudflare 每天约170张、Runware 送$2、硅基流动、智谱、Hugging Face）。
 - **破甲档** `free-adult`：快路线 Perchance 浏览器代操作（见下，深水实测通）；接口兜底 AI Horde 成人通道；量靠注册源 PixAI、Kyrune 网页额度与 Xavira API。成人内容只限虚构成年角色。
-- 调度自动：有 Key 的快源优先，免注册源竞速，限流/失败自动换源，用户不用选源头。
+- 调度自动：有 Key 的快源优先，免注册源顺序回退，限流/失败自动换源，用户不用选源头。
 
 ## 做法
 
@@ -40,7 +40,7 @@ python3 free_image.py --check   # 注册填Key后逐家验收真出图` 看哪�
 
 **第3档 手机号/实名（量大但门槛高，按需）**：硅基流动 Kolors（手机号，标免费）、智谱 CogView（大陆手机号+实名，免费模型）、NVIDIA NIM（手机号）、魔搭（阿里云实名，每天250魔粒）、火山 Seedream（实名送450张）、阿里百炼万相（实名送约200张，注意用完自动转付费先开「用完即停」）、腾讯混元（实名各50次/年）；网页即梦、通义万相、LiblibAI、豆包、文心一格（手机号/平台账号）。
 
-弄的顺序：先0档开箱，再1档邮箱接Key加量，2档网页补产量，3档最后。全部75家明细在 providers.json。
+弄的顺序：先0档开箱，再1档邮箱接Key加量，2档网页补产量，3档最后。全部77家明细在 providers.json。
 
 ## 注册清单（按需注册，拿 Key 接出口）
 
@@ -68,7 +68,7 @@ Runware 注册送$2约1000张已接代码，填 `RUNWARE_API_KEY`；一次性待
 
 ## 破甲档免注册路线（2026-12-26 实测）
 
-破甲档免注册接口只有 AI Horde（排队慢）。要快用浏览器代操作 Perchance：
+破甲档免注册脚本直连 HF Searing（免登录约3张/天）与 AI Horde（排队慢）。要快用浏览器代操作 Perchance：
 打开 perchance.org/ai-text-to-image-generator，无登录无验证，填英文提示词（虚构成年人物），
 默认 Professional Photo / Portrait / 一次 4 张，数十秒出图 512x768 无水印，连出无冷却。
 下载：图下 private save → 底部 private gallery → download。注意页面重渲染元素引用易失效，用视觉定位兜底。

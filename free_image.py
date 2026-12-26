@@ -6,7 +6,7 @@
     普通档     Pollinations / AI Horde（免注册）+ Cloudflare / 硅基流动 / 智谱 /
                Hugging Face（注册拿 Key 后自动进池，免费额度）
     破甲档     AI Horde 成人通道（nsfw 标记，只派给接受成人内容的志愿者机器）
-    调度       有 Key 的快源优先；免注册源竞速；限流/失败自动换源；批量分发并行
+    调度       有 Key 的快源优先；免注册源顺序回退；限流/失败自动换源；批量逐张
 
 用法:
     python3 free_image.py "a cat" -o cat.jpg                 # 普通档
@@ -29,7 +29,7 @@ Key 放环境变量或同目录 config.json（不要提交到仓库）:
     AIHORDE_API_KEY                     可选，注册后排队优先级高于匿名
 注册清单见 providers.json 与 SKILL.md。
 """
-import argparse, base64, json, os, sys, time, urllib.parse, urllib.request
+import argparse, base64, json, os, sys, time, uuid, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,7 +47,8 @@ def config():
     except Exception:
         pass
     for k in ["CF_ACCOUNT_ID", "CF_API_TOKEN", "SILICONFLOW_API_KEY",
-              "ZHIPU_API_KEY", "HF_TOKEN", "AIHORDE_API_KEY"]:
+              "ZHIPU_API_KEY", "HF_TOKEN", "AIHORDE_API_KEY",
+              "RUNWARE_API_KEY", "AGNES_API_KEY"]:
         if os.environ.get(k):
             cfg[k] = os.environ[k]
     return cfg
@@ -82,7 +83,15 @@ def http_json(url, payload, headers, timeout=120):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r), r.headers.get_content_type()
 
+def sniff_ext(data):
+    if data[:3] == b"\xff\xd8\xff": return "jpg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n": return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP": return "webp"
+    raise RuntimeError("上游返回的不是图片")
+
 def download(url):
+    if not url.startswith("https://"):
+        raise RuntimeError(f"拒绝非 https 下载: {url[:60]}")
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
@@ -298,7 +307,7 @@ def ready_providers(tier):
 
 # ---------- 聚合调度 ----------
 def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
-    """返回 (bytes, ext, 源头名)。快源优先，免注册源竞速，失败自动换源。"""
+    """返回 (bytes, ext, 源头名)。快源优先，免注册源顺序回退，失败自动换源。"""
     errors = []
     # 1) 有 Key 的快源逐个试
     for name, fn, missing, _ in ready_providers(tier):
@@ -311,7 +320,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
         except Exception as e:
             errors.append(f"{name}: {e}")
             log(f"[聚合/{tier}] {name} 没成（{e}），换源…")
-    # 2) 免注册竞速: Pollinations(仅普通档) vs AI Horde
+    # 2) 免注册顺序回退: Pollinations(仅普通档) vs AI Horde
     if tier == "normal" and poll_ready_in() <= 0:
         try:
             log("[聚合/normal] Pollinations 可用，先用它…")
@@ -331,7 +340,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
             log(f"[聚合/normal] OVHcloud 没成（{e}），投 AI Horde…")
     jid = horde_submit(prompt, min(w, 512), min(h, 512), seed, tier)
     log(f"[聚合/{tier}] AI Horde 已入队（{jid}）" +
-        ("，两源竞速中…" if tier == "normal" else "，破甲档排队中…"))
+        ("，排队中…" if tier == "normal" else "，破甲档排队中…"))
     deadline = time.time() + timeout
     while time.time() < deadline:
         if tier == "normal" and poll_ready_in() <= 0:
@@ -356,7 +365,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
     raise SystemExit("两档源头都没出图：" + "；".join(errors) + "；AI Horde 超时")
 
 def generate_batch(prompt, count, tier="normal", w=768, h=768, seed=42):
-    """批量：逐张走聚合调度（快源逐张出，免注册源竞速），返回结果列表。"""
+    """批量：逐张走聚合调度（逐张走调度），返回结果列表。"""
     return [generate(prompt, tier, w, h, seed + i) for i in range(count)]
 
 def show_status():
@@ -458,6 +467,7 @@ if __name__ == "__main__":
                if a.count > 1 else
                [generate(a.prompt, a.tier, a.width, a.height, a.seed)])
     for i, (data, ext, src) in enumerate(results, 1):
+        ext = sniff_ext(data)
         path = f"{stem}-{i}.{ext}" if a.count > 1 else f"{stem}.{ext}"
         with open(path, "wb") as f:
             f.write(data)
