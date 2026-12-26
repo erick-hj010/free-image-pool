@@ -1,0 +1,940 @@
+{
+ "note": "一个出口两档。普通档免注册为主、注册量大为辅；成人档靠注册接进来。status: verified=已实测，implemented=已接代码待Key实测，web-only=网页额度无API，planned=已核额度待接。额度2026-12-26核查，引用前复核。",
+ "providers": [
+  {
+   "card": false,
+   "evidence": "examples/cat-window.jpg",
+   "name": "Pollinations Classic",
+   "quota": "免注册，每IP每45秒一张，最大768x768，JPEG带标志",
+   "signup": false,
+   "status": "verified",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "AIHORDE_API_KEY"
+   ],
+   "evidence": "2026-12-26匿名提交入队，排队约1000位预计约30分钟",
+   "name": "AI Horde",
+   "quota": "免注册匿名排队，最大576x576；成人档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先",
+   "signup": false,
+   "signup_url": "https://aihorde.net/register",
+   "status": "verified-submit",
+   "tier": [
+    "normal",
+    "adult"
+   ]
+  },
+  {
+   "card": false,
+   "name": "Perchance",
+   "quota": "免注册不限量无水印，2026-12-26浏览器代操作实测：一次4张512x768数十秒，下载走private save→private gallery→download",
+   "signup": false,
+   "signup_url": "https://perchance.org/ai-text-to-image-generator",
+   "status": "verified",
+   "tier": [
+    "normal",
+    "adult"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "CF_ACCOUNT_ID",
+    "CF_API_TOKEN"
+   ],
+   "key_where": "控制台 Workers AI 页建 API Token（Workers AI 权限），账号ID在控制台右侧",
+   "name": "Cloudflare Workers AI",
+   "quota": "每天10,000 Neurons，FLUX.1 schnell约170张/天，UTC零点重置",
+   "signup": true,
+   "signup_url": "https://dash.cloudflare.com/sign-up",
+   "status": "implemented",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "RUNWARE_API_KEY"
+   ],
+   "name": "Runware",
+   "quota": "企业邮箱注册送$2，一次性，约1000张FLUX schnell",
+   "signup": true,
+   "signup_url": "https://runware.ai/",
+   "status": "implemented",
+   "tier": [
+    "normal"
+   ],
+   "key_where": "控制台 API Keys 页新建（inference 权限）"
+  },
+  {
+   "card": false,
+   "env": [
+    "SILICONFLOW_API_KEY"
+   ],
+   "key_where": "控制台 API 密钥页新建",
+   "name": "硅基流动 SiliconFlow Kolors",
+   "quota": "Kwai-Kolors/Kolors 价格页标免费；实名后另有代金券活动至2026-12-31",
+   "signup": true,
+   "signup_url": "https://cloud.siliconflow.cn/",
+   "status": "implemented",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "ZHIPU_API_KEY"
+   ],
+   "key_where": "控制台 API Keys 页新建",
+   "name": "智谱 CogView-3-Flash",
+   "quota": "免费生图模型，并发按账号等级；需大陆手机号+实名",
+   "signup": true,
+   "signup_url": "https://open.bigmodel.cn/",
+   "status": "implemented",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "HF_TOKEN"
+   ],
+   "key_where": "Settings > Access Tokens 新建 read token",
+   "name": "Hugging Face",
+   "quota": "免费推理额度小额，FLUX.1 schnell",
+   "signup": true,
+   "signup_url": "https://huggingface.co/join",
+   "status": "implemented",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "WAVESPEED_API_KEY"
+   ],
+   "name": "WaveSpeed",
+   "quota": "新账号送$1，一次性，免绑卡",
+   "signup": true,
+   "signup_url": "https://wavespeed.ai/",
+   "status": "planned",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "env": [
+    "STABILITY_API_KEY"
+   ],
+   "name": "Stability AI",
+   "quota": "注册送25 credits约$0.25，一次性",
+   "signup": true,
+   "signup_url": "https://platform.stability.ai/",
+   "status": "planned",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "name": "Tensor.art",
+   "quota": "每天50积分；2026年起明文禁成人内容，网页使用",
+   "signup": true,
+   "signup_url": "https://tensor.art/",
+   "status": "web-only",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "name": "SeaArt",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.seaart.ai/",
+   "quota": "每天130 Stamina约21张；明文禁成人，网页使用",
+   "status": "web-only"
+  },
+  {
+   "card": false,
+   "name": "Leonardo",
+   "quota": "每天150 token，约15-30张；API为付费，免费额度在网页",
+   "signup": true,
+   "signup_url": "https://leonardo.ai/",
+   "status": "web-only",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "name": "NightCafe",
+   "quota": "每天5积分，网页使用",
+   "signup": true,
+   "signup_url": "https://nightcafe.studio/",
+   "status": "web-only",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "card": false,
+   "name": "Ideogram",
+   "quota": "每周30积分，网页使用",
+   "signup": true,
+   "signup_url": "https://ideogram.ai/",
+   "status": "web-only",
+   "tier": [
+    "normal"
+   ]
+  },
+  {
+   "name": "PixAI",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://pixai.art/",
+   "quota": "每天10,000积分约12张，成人需成年验证；以网页为主，接口待核",
+   "status": "web-only"
+  },
+  {
+   "name": "Kyrune",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://kyrune.red/",
+   "quota": "新号10积分，之后每天3积分约2-6张+20批量；生图无公开API，网页使用",
+   "status": "web-only"
+  },
+  {
+   "name": "Xavira",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://xavira.ai/",
+   "env": [
+    "XAVIRA_API_KEY"
+   ],
+   "quota": "成人API注册送25积分约25张，一次性；需先建character_id，流程较重",
+   "status": "planned"
+  },
+  {
+   "name": "OVHcloud SDXL",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://endpoints.ai.cloud.ovh.net/",
+   "quota": "免注册免Key匿名每IP每分钟2张，1024图约11秒实测，2027-02-10退役",
+   "status": "verified"
+  },
+  {
+   "name": "Agnes AI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://agnes-ai.com/",
+   "quota": "Image Flash促销$0，免费Key限速20次/分钟",
+   "status": "implemented",
+   "env": [
+    "AGNES_API_KEY"
+   ]
+  },
+  {
+   "name": "NVIDIA NIM",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://build.nvidia.com/",
+   "quota": "FLUX.1-schnell试用额度，约40次/分钟，仅测试用途，需手机号",
+   "status": "planned",
+   "env": [
+    "NVIDIA_API_KEY"
+   ]
+  },
+  {
+   "name": "魔搭 ModelScope",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://modelscope.cn/",
+   "quota": "每天250魔粒，绑阿里云实名，含通义万相/SD",
+   "status": "planned",
+   "env": [
+    "MODELSCOPE_API_KEY"
+   ]
+  },
+  {
+   "name": "imageapi.org",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://imageapi.org/",
+   "quota": "每天50次免费请求免绑卡，FLUX/SDXL/Leonardo模型",
+   "status": "planned",
+   "env": [
+    "IMAGEAPI_KEY"
+   ]
+  },
+  {
+   "name": "Puter.js",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://puter.com/",
+   "quota": "用户自付模式，每用户每月免费额度未公布，GPT Image/Nano Banana/FLUX",
+   "status": "web-only"
+  },
+  {
+   "name": "Replicate",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://replicate.com/",
+   "quota": "少量免费运行Imagen/FLUX，次数未公布",
+   "status": "planned",
+   "env": [
+    "REPLICATE_API_TOKEN"
+   ]
+  },
+  {
+   "name": "Yir",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://yir.ai/",
+   "quota": "注册送$0.30有效30天，GPT Image/Nano Banana/Seedream",
+   "status": "planned",
+   "env": [
+    "YIR_API_KEY"
+   ]
+  },
+  {
+   "name": "Krea",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://krea.ai/",
+   "quota": "每天100算力单位，Krea2 Turbo约50张",
+   "status": "web-only"
+  },
+  {
+   "name": "Recraft",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://recraft.ai/",
+   "quota": "每天30积分约30张，公开图非商用",
+   "status": "web-only"
+  },
+  {
+   "name": "Magnific (原Freepik)",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://magnific.ai/",
+   "quota": "每天20张，个人用需署名",
+   "status": "web-only"
+  },
+  {
+   "name": "Playground",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://playgroundai.com/",
+   "quota": "每3小时5张，每天下载2张",
+   "status": "web-only"
+  },
+  {
+   "name": "Bing Image Creator",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.bing.com/images/create",
+   "quota": "每天15次快速+慢速至200次/24小时，微软账号",
+   "status": "web-only"
+  },
+  {
+   "name": "Google Flow / Nano Banana",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://labs.google/fx/tools/flow",
+   "quota": "每天至400张Nano Banana Lite，Pro约20张",
+   "status": "web-only"
+  },
+  {
+   "name": "ChatGPT 免费版",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://chatgpt.com/",
+   "quota": "GPT Image每天约3张",
+   "status": "web-only"
+  },
+  {
+   "name": "Gemini 免费版",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://gemini.google.com/",
+   "quota": "Nano Banana免费额度按账号",
+   "status": "web-only"
+  },
+  {
+   "name": "Adobe Firefly",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://firefly.adobe.com/",
+   "quota": "免费版每日额度未公布",
+   "status": "web-only"
+  },
+  {
+   "name": "Raphael AI",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://raphael.app/",
+   "quota": "免注册基础模型不限量",
+   "status": "web-only"
+  },
+  {
+   "name": "Promptchan",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://promptchan.com/",
+   "quota": "每天免费Gems约10-30，约2-5张，带水印",
+   "status": "web-only"
+  },
+  {
+   "name": "Mage",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://mage.space/",
+   "quota": "注册送300 Gems一次性，160+模型含成人",
+   "status": "web-only"
+  },
+  {
+   "name": "Corny Studio",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://corny.studio/",
+   "quota": "成人API新号送50积分",
+   "status": "planned",
+   "env": [
+    "CORNY_API_KEY"
+   ]
+  },
+  {
+   "name": "Wiro",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://wiro.ai/",
+   "quota": "无过滤多模型API，免费试用积分",
+   "status": "planned",
+   "env": [
+    "WIRO_API_KEY"
+   ]
+  },
+  {
+   "name": "Civitai",
+   "tier": [
+    "adult",
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://civitai.com/",
+   "quota": "每日免费Buzz，成人生成在civitai.red量小",
+   "status": "web-only"
+  },
+  {
+   "name": "Venice.ai",
+   "tier": [
+    "adult",
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://venice.ai/",
+   "quota": "免费版每天15张过滤版，成人需Pro",
+   "status": "web-only"
+  },
+  {
+   "name": "SoulGen",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://soulgen.ai/",
+   "quota": "每天约1-5积分，模糊水印，口径不一",
+   "status": "web-only"
+  },
+  {
+   "name": "Nectar AI",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://nectar.ai/",
+   "quota": "每天10张免费",
+   "status": "web-only"
+  },
+  {
+   "name": "PixelSter (freeapi.pro)",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://freeapi.pro/pixelster",
+   "quota": "宣称免注册免Key FLUX Dev接口，2026-12-26实测被Cloudflare 403拦",
+   "status": "planned"
+  },
+  {
+   "name": "Perchance 成人",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://perchance.org/ai-text-to-image-generator",
+   "quota": "免注册不限量无水印，2026-12-26浏览器代操作实测：一次4张512x768数十秒，下载走private save→private gallery→download",
+   "status": "verified"
+  },
+  {
+   "name": "Stuffer.ai",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://stuffer.ai/",
+   "quota": "免注册免费队列，Qwen每5小时60次，冷却2秒，偏丰满体型模型，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "PornWorks AI",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://pornworks.ai/",
+   "quota": "游客可生成看图，保存需注册，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "Dessi",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://dessi.ai/",
+   "quota": "游客免费提示词生成，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "MakeNSFW",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://makensfw.ai/",
+   "quota": "宣称免注册不限量，实测有人机验证，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "ximages.ai",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://ximages.ai/",
+   "quota": "游客每天至5张，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "Unbottled AI",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://unbottled.ai/",
+   "quota": "游客每月20积分约11张，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "CharaxAI",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://www.charaxai.com/ai-waifu-generator",
+   "quota": "宣称免注册不限量1024图，动漫向，网页未实测",
+   "status": "web-only"
+  },
+  {
+   "name": "DreamUtopia",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://dreamutopia.net/",
+   "quota": "免注册免费试生成，免费图带水印，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "HF Spaces 成人演示",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://huggingface.co/spaces",
+   "quota": "Krea2/Noct Q等无审查演示，ZeroGPU额度小且常需登录，不稳定",
+   "status": "web-only"
+  },
+  {
+   "name": "LightCanvas AI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://lightcanvasai.com/en/image-generation-api/",
+   "env": [
+    "LIGHTCANVAS_API_KEY"
+   ],
+   "quota": "注册验邮箱/Google免绑卡，API每天10张standard图（UTC零点重置，文生图+图生图共享）；网页游客免注册标准图宣称无每日上限、无水印，图存24小时。模型ming-image-0.2-design/z-image-turbo",
+   "status": "planned",
+   "api": "POST https://lightcanvasai.com/v1/jobs Bearer鉴权 {mode:text,prompt,quality:standard,style,aspect,model}→GET /v1/jobs/{id}→GET /v1/results/{id}；另有OpenAI兼容POST /v1/images/generations，GET /v1/usage查额度"
+  },
+  {
+   "name": "NovAI (aiapi-pro)",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://aiapi-pro.com/register",
+   "env": [
+    "NOVAI_API_KEY"
+   ],
+   "quota": "邮箱注册免绑卡免手机号，送$2试用金；免费模型cogview-3-flash生图不扣费，免费档全部免费模型合计10次/天、5次/分钟，图带AI生成标识",
+   "status": "planned",
+   "api": "OpenAI兼容 https://aiapi-pro.com/v1 ，POST /v1/images/generations model=cogview-3-flash，Bearer鉴权"
+  },
+  {
+   "name": "阿里云百炼 通义万相API",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.aliyun.com/product/bailian",
+   "env": [
+    "DASHSCOPE_API_KEY"
+   ],
+   "quota": "需实名才发免费额度，仅华北2北京，90天：wan2.7-image/wan2.7-image-pro各50张、z-image-turbo 100张、qwen-image系列各10张；额度用完自动转按量付费，「用完即停」默认关闭须手动开",
+   "status": "planned",
+   "api": "DashScope自有格式，非OpenAI图像格式，接入前查官方万相API参考"
+  },
+  {
+   "name": "火山方舟 Seedream",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.volcengine.com/product/ark",
+   "env": [
+    "ARK_API_KEY"
+   ],
+   "quota": "实名后逐个手动开通模型：Seedream-5.0-lite免费50张、Seedream-4.5/4.0各200张（2026-10官网口径，引用前复核控制台）",
+   "status": "planned",
+   "api": "方舟OpenAI兼容接口 POST /api/v3/images/generations，Bearer鉴权，模型doubao-seedream系列"
+  },
+  {
+   "name": "腾讯混元生图API",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://cloud.tencent.com/product/aiart",
+   "env": [
+    "TENCENT_SECRET_ID",
+    "TENCENT_SECRET_KEY"
+   ],
+   "quota": "首次开通领一次性免费资源包有效期1年：混元生图3.0/2.0/极速版各50次等；需腾讯云实名；服务正迁移TokenHub，新用户能否开通以控制台为准",
+   "status": "planned",
+   "api": "腾讯云API签名鉴权（SecretId/SecretKey），非Bearer，接入成本高于其他家"
+  },
+  {
+   "name": "Novita AI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://novita.ai/",
+   "env": [
+    "NOVITA_API_KEY"
+   ],
+   "quota": "新用户voucher金额官网未硬公布（第三方称$0.50，2026-12有绑卡领$1口径，口径不一引用前复核）；文生图$0.001/张起；条款禁成人内容",
+   "status": "planned",
+   "api": "异步txt2img返回task_id，Bearer鉴权，接入前查官方文档"
+  },
+  {
+   "name": "OpenArt",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://openart.ai/",
+   "quota": "新号40试用积分免绑卡，7天内用完，非商用带水印；之后无常驻免费档",
+   "status": "web-only"
+  },
+  {
+   "name": "Prodia",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://app.prodia.com/",
+   "quota": "免费账号免绑卡仅浏览器试Flux Schnell，无API权限；API需Pro $5/月起",
+   "status": "web-only"
+  },
+  {
+   "name": "Craiyon",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://www.craiyon.com/",
+   "quota": "免注册免费生成带水印、图公开，量/排队口径不一，质量低；无公开API，2026-12-26脚本直连其网页后端被断开",
+   "status": "web-only"
+  },
+  {
+   "name": "Fotor",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://www.fotor.com/",
+   "quota": "可免注册开始生成，每日免费credits限量（数量未公布），网页",
+   "status": "web-only"
+  },
+  {
+   "name": "Hotpot.ai",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://hotpot.ai/",
+   "quota": "免账号试用部分工具，完整使用需credits，网页",
+   "status": "web-only"
+  },
+  {
+   "name": "Black Forest Labs Playground",
+   "tier": [
+    "normal"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://playground.bfl.ai/",
+   "quota": "官网宣称FLUX.2 klein免费demo免注册免绑卡；API本身无免费额度需充值。每日上限未公布",
+   "status": "web-only"
+  },
+  {
+   "name": "即梦AI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://jimeng.jianying.com/",
+   "quota": "手机号/抖音登录，每日约60-100积分当日清零，约5-10张图，网页；无公开免费API",
+   "status": "web-only"
+  },
+  {
+   "name": "通义万相网页版",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://tongyi.aliyun.com/wan/",
+   "quota": "支付宝/淘宝/阿里云登录，每天50灵感值，1次产4图约200张/天（第三方口径，引用前复核）；与百炼API额度是两套",
+   "status": "web-only"
+  },
+  {
+   "name": "LiblibAI",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.liblib.art/",
+   "quota": "手机号/邮箱注册，登录领20积分/天，基础模型约1-2积分/张；旧300算力口径已过期；网页",
+   "status": "web-only"
+  },
+  {
+   "name": "豆包",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.doubao.com/",
+   "quota": "手机号/抖音登录，对话生图约每日10张，网页/App",
+   "status": "web-only"
+  },
+  {
+   "name": "文心一格",
+   "tier": [
+    "normal"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://yige.baidu.com/",
+   "quota": "百度账号登录，每日约15-30次生成（口径不一），网页",
+   "status": "web-only"
+  },
+  {
+   "name": "SirenRender",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://sirenrender.com/",
+   "quota": "免注册共3张，免费邮箱账号15张/天+8次编辑/天，免绑卡，免费图带小水印；虚构成年限定，无公开API",
+   "status": "web-only"
+  },
+  {
+   "name": "PornX",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://pornx.co/",
+   "quota": "免费档5 tokens/天基础质量；官网称免注册可开始，第三方实测点生成弹登录框，口径冲突；无公开API",
+   "status": "web-only"
+  },
+  {
+   "name": "SugarLab AI",
+   "tier": [
+    "adult"
+   ],
+   "signup": true,
+   "card": false,
+   "signup_url": "https://www.sugarlab.ai/",
+   "quota": "注册送30 tokens（图5 tokens/张约6张），每日签到5 tokens约1张/天；无公开价格页、口径不一；无公开API",
+   "status": "web-only"
+  },
+  {
+   "name": "HF Searing Krea-2 NSFW",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://s9coy-searing-krea2-nsfw.hf.space",
+   "quota": "HF无审查Space应用直链，不登录约3张/天、登录约8张；2026-12-26日测8掷全过6/8",
+   "status": "verified"
+  },
+  {
+   "name": "HF Krea2 + Quiho去审查LoRA",
+   "tier": [
+    "adult"
+   ],
+   "signup": false,
+   "card": false,
+   "signup_url": "https://huggingface.co/spaces",
+   "quota": "HF无审查Space应用直链，不登录约3张/天、登录约8张；2026-12-25日测8掷全过3/8半过5/8，主人评最好一期",
+   "status": "verified"
+  }
+ ],
+ "updated": "2026-12-26"
+}
