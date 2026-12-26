@@ -5,12 +5,13 @@
     一个出口   本地 OpenAI 兼容接口（--serve），或一条命令（CLI），二选一同一套调度
     普通档     Pollinations / AI Horde（免注册）+ Cloudflare / 硅基流动 / 智谱 /
                Hugging Face（注册拿 Key 后自动进池，免费额度）
-    破甲档     AI Horde 成人通道（nsfw 标记，只派给接受成人内容的志愿者机器）
+    成人档     HF 公开成人向模型演示脚本直连（填 HF_TOKEN 约8张/天/号）
+               + AI Horde 成人通道排队兜底
     调度       有 Key 的快源优先；免注册源顺序回退；限流/失败自动换源；批量逐张
 
 用法:
     python3 free_image.py "a cat" -o cat.jpg                 # 普通档
-    python3 free_image.py "a cat" --tier adult -o cat.webp   # 破甲档
+    python3 free_image.py "a cat" --tier adult -o cat.webp   # 成人档
     python3 free_image.py "a cat" --count 4 -o cats.jpg      # 批量聚合
     python3 free_image.py --serve 8787                       # 起一个出口服务
     python3 free_image.py --status                           # 各源头状态/缺哪把 Key
@@ -29,7 +30,7 @@ Key 放环境变量或同目录 config.json（不要提交到仓库）:
     AIHORDE_API_KEY                     可选，注册后排队优先级高于匿名
 注册清单见 providers.json 与 SKILL.md。
 """
-import argparse, base64, json, os, sys, time, uuid, urllib.parse, urllib.request
+import argparse, base64, json, os, shutil, subprocess, sys, time, uuid, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -244,33 +245,11 @@ def src_ovh(prompt, w, h, seed, tier):
 # 源头表: 名字, 档位, 需要的Key(空=免注册), 实现, 免费额度说明
 
 def src_hf_searing(prompt, w, h, seed, tier):
-    """HF 无审查 Space 脚本直连（免登录约3张/天，填 HF_TOKEN 约8张）。"""
-    host = "s9coy-searing-krea2-nsfw.hf.space"
+    """HF 成人向 Space 脚本直连。填 HF_TOKEN 后约8张/天/号（一个月实测），匿名额度小。"""
     res = "Portrait · 832×1216" if h > w else "Square · 1024"
-    data = [prompt, True, res, 8, 0.0, seed, False, "ugly, low quality, deformed, bad anatomy, blurry, mutated hands"]
-    headers = {"Content-Type": "application/json"}
-    tok = config().get("HF_TOKEN")
-    if tok:
-        headers["Authorization"] = f"Bearer {tok}"
-    req = urllib.request.Request(f"https://{host}/gradio_api/call/generate",
-        data=json.dumps({"data": data}).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        event_id = json.loads(r.read())["event_id"]
-    req = urllib.request.Request(f"https://{host}/gradio_api/call/generate/{event_id}",
-        headers=headers)
-    with urllib.request.urlopen(req, timeout=900) as r:
-        for line in r:
-            line = line.decode("utf-8", "ignore").strip()
-            if line.startswith("data:"):
-                payload = json.loads(line[5:])
-                if isinstance(payload, dict) and payload.get("error"):
-                    raise RuntimeError(f"HF Space: {payload['error']}")
-                for item in payload if isinstance(payload, list) else []:
-                    url = item.get("url") if isinstance(item, dict) else None
-                    if url:
-                        with urllib.request.urlopen(url, timeout=120) as img:
-                            return img.read(), "png"
-    raise RuntimeError("HF Space 未返回图片（额度用完或排队超时）")
+    data = [prompt, True, res, 8, 0.0, seed, False,
+            "ugly, low quality, deformed, bad anatomy, blurry, mutated hands, clothes, clothing, censored"]
+    return _gradio_space("s9coy-searing-krea2-nsfw.hf.space", "generate", data)
 
 
 def src_grexlabs(prompt, w, h, seed, tier):
@@ -292,38 +271,89 @@ def _gradio_space(host, endpoint, data, timeout=900):
     tok = config().get("HF_TOKEN")
     if tok:
         headers["Authorization"] = f"Bearer {tok}"
-    req = urllib.request.Request(f"https://{host}/gradio_api/call/{endpoint}",
-        data=json.dumps({"data": data}).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        event_id = json.loads(r.read())["event_id"]
-    req = urllib.request.Request(f"https://{host}/gradio_api/call/{endpoint}/{event_id}",
-        headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        for line in r:
-            line = line.decode("utf-8", "ignore").strip()
-            if line.startswith("data:"):
-                payload = json.loads(line[5:])
-                if isinstance(payload, dict) and payload.get("error"):
-                    raise RuntimeError(f"HF Space: {payload['error']}")
-                def find_url(x):
-                    if isinstance(x, dict):
-                        if x.get("url"): return x["url"]
-                        for v in x.values():
-                            u = find_url(v)
-                            if u: return u
-                    if isinstance(x, list):
-                        for v in x:
-                            u = find_url(v)
-                            if u: return u
-                    return None
-                url = find_url(payload)
-                if url:
-                    data = download(url)
-                    return data, sniff_ext(data)
+    if shutil.which("curl"):
+        # POST 也走 curl：urllib 经代理会被掐断（2026-12-26 实测 Remote end closed）
+        import tempfile
+        cfg = 'header = "Content-Type: application/json"\n'
+        if tok:
+            cfg += 'header = "Authorization: Bearer ' + tok + '"\n'
+        with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as tf:
+            tf.write(json.dumps({"data": data}).encode())
+            tf_path = tf.name
+        try:
+            proc = subprocess.run(
+                ["curl", "-sS", "--max-time", "180", "-X", "POST", "-K", "-",
+                 "--data-binary", "@" + tf_path,
+                 f"https://{host}/gradio_api/call/{endpoint}"],
+                input=cfg.encode(), capture_output=True, timeout=240)
+        finally:
+            os.unlink(tf_path)
+        if proc.returncode != 0:
+            raise RuntimeError("HF Space POST 失败: " + proc.stderr.decode("utf-8", "ignore")[:200])
+        event_id = json.loads(proc.stdout)["event_id"]
+    else:
+        req = urllib.request.Request(f"https://{host}/gradio_api/call/{endpoint}",
+            data=json.dumps({"data": data}).encode(), headers=headers)
+        with urllib.request.urlopen(req, timeout=180) as r:
+            event_id = json.loads(r.read())["event_id"]
+    url = f"https://{host}/gradio_api/call/{endpoint}/{event_id}"
+    if shutil.which("curl"):
+        cfg = ""
+        if tok:
+            cfg = 'header = "Authorization: Bearer ' + tok + '"\n'
+        proc = subprocess.run(
+            ["curl", "-sS", "-N", "--max-time", str(timeout), "-K", "-", url],
+            input=cfg.encode(), capture_output=True, timeout=timeout + 60)
+        lines = proc.stdout.decode("utf-8", "ignore").splitlines()
+    else:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            lines = [ln.decode("utf-8", "ignore") for ln in r]
+    for line in lines:
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        try:
+            payload = json.loads(line[5:])
+        except Exception:
+            continue
+        if isinstance(payload, dict) and payload.get("error"):
+            raise RuntimeError(f"HF Space: {payload['error']}")
+        def find_url(x):
+            if isinstance(x, dict):
+                if x.get("url"):
+                    return x["url"]
+                for v in x.values():
+                    u = find_url(v)
+                    if u:
+                        return u
+            if isinstance(x, list):
+                for v in x:
+                    u = find_url(v)
+                    if u:
+                        return u
+            return None
+        img_url = find_url(payload)
+        if img_url:
+            if shutil.which("curl"):
+                cfg = ""
+                if tok:
+                    cfg = 'header = "Authorization: Bearer ' + tok + '"\n'
+                proc = subprocess.run(
+                    ["curl", "-sS", "--max-time", "180", "-K", "-", img_url],
+                    input=cfg.encode(), capture_output=True, timeout=240)
+                if proc.returncode != 0 or not proc.stdout:
+                    raise RuntimeError("HF 图片下载失败")
+                blob = proc.stdout
+            else:
+                req = urllib.request.Request(img_url, headers=headers)
+                with urllib.request.urlopen(req, timeout=180) as img:
+                    blob = img.read()
+            return blob, sniff_ext(blob)
     raise RuntimeError("HF Space 未返回图片（额度用完或排队超时）")
 
 def src_hf_pickullz(prompt, w, h, seed, tier):
-    """Pickullz Krea2-Plus 无审查Space，破甲轮换台（接口2026-12-26核通）。"""
+    """Pickullz Krea2-Plus 成人向模型演示，成人档轮换台（接口2026-12-26核通）。"""
     return _gradio_space("pickullz-krea2-adult-nsfw-plus-zerogpu.hf.space", "generate",
         [prompt, "ugly, low quality, deformed, bad anatomy, blurry, mutated hands",
          "None", min(w, 1024), min(h, 1216), 8, 0.0, 1, seed, False, True])
@@ -348,11 +378,11 @@ PROVIDERS = [
     ("Pollinations", ["normal"], [], src_pollinations,
      "免注册，每IP每45秒一张，768x768带标志"),
     ("HF Pickullz Krea2-Plus", ["adult"], [],
-     src_hf_pickullz, "无审查Space轮换台，接口核通，免登录约3张/天"),
+     src_hf_pickullz, "成人向模型演示轮换台；填HF_TOKEN约8张/天/号（一个月实测），匿名额度小"),
     ("HF Searing Krea-2 NSFW", ["adult"], [],
-     src_hf_searing, "免登录约3张/天，填HF_TOKEN约8张，脚本直连"),
+     src_hf_searing, "脚本直连；填HF_TOKEN约8张/天/号（一个月实测），匿名额度小"),
     ("AI Horde", ["normal", "adult"], [], None,
-     "免注册匿名排队，576x576；破甲档走nsfw通道"),
+     "免注册匿名排队，576x576；成人档走nsfw通道"),
 ]
 
 def ready_providers(tier):
@@ -400,7 +430,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
             log(f"[聚合/normal] OVHcloud 没成（{e}），投 AI Horde…")
     jid = horde_submit(prompt, min(w, 512), min(h, 512), seed, tier)
     log(f"[聚合/{tier}] AI Horde 已入队（{jid}）" +
-        ("，排队中…" if tier == "normal" else "，破甲档排队中…"))
+        ("，排队中…" if tier == "normal" else "，成人档排队中…"))
     deadline = time.time() + timeout
     while time.time() < deadline:
         if tier == "normal" and poll_ready_in() <= 0:
@@ -418,7 +448,7 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
             log(f"[聚合/{tier}] 查 AI Horde 失败（{e}）")
         if done:
             data, ext = horde_fetch(jid)
-            return data, ext, "AI Horde" + ("（破甲档）" if tier == "adult" else "")
+            return data, ext, "AI Horde" + ("（成人档）" if tier == "adult" else "")
         log(f"[聚合/{tier}] AI Horde 排队 {qp} 位、预计 {wt} 秒")
         time.sleep(min(15, max(1, poll_ready_in() if tier == "normal" else 15)))
     horde_cancel(jid)
@@ -431,7 +461,7 @@ def generate_batch(prompt, count, tier="normal", w=768, h=768, seed=42):
 def show_status():
     cfg = config()
     print("免费生图聚合 · 一个出口两档")
-    for tier, label in [("normal", "普通档"), ("adult", "破甲档")]:
+    for tier, label in [("normal", "普通档"), ("adult", "成人档")]:
         print(f"[{label}]")
         for name, fn, missing, note in ready_providers(tier):
             state = "可用" if not missing else f"缺Key: {', '.join(missing)}（注册清单见SKILL.md）"
@@ -490,7 +520,7 @@ if __name__ == "__main__":
     p.add_argument("prompt", nargs="?", help="画面描述，英文效果更稳")
     p.add_argument("-o", "--out", default="output.jpg")
     p.add_argument("--tier", choices=["normal", "adult"], default="normal",
-                   help="normal=普通档 adult=破甲档")
+                   help="normal=普通档 adult=成人档")
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--width", type=int, default=768)
     p.add_argument("--height", type=int, default=768)

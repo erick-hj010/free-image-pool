@@ -1,4 +1,4 @@
-# 破甲档深挖：HF Spaces 无审查生图（2026-12-26 核）
+# 成人档深挖：HF Spaces 成人向生图（2026-12-26 核）
 
 方法：HF API `api/spaces?search=nsfw/uncensored/Krea2/Qwen-Image uncensored/Z-Image/Flux uncensored/moss-image nsfw/Noct/porn/lustly`（各 limit=100，lastModified+likes 两排序，去重 1247 个）+ web 搜索；对 51 个候选逐个查 `api/spaces/<id>` runtime 与 `https://<host>/gradio_api/info`（无 token 直连）。**未真打任何图**，只核接口存活与参数。已有清单（Perchance…HF Krea2+Quiho 等）不重复。
 
@@ -12,7 +12,7 @@
 
 | 名称 (space id) | hf.space 直链 | 模型/底模 | 接口参数摘要 | 额度 | 等级 |
 |---|---|---|---|---|---|
-| Pickullz/Krea2-Adult-NSFW-Plus-ZeroGPU（2026-12-23 新） | https://pickullz-krea2-adult-nsfw-plus-zerogpu.hf.space | Krea 2 Turbo (unsloth 镜像) + Quiho 去审查 LoRA（默认开）+ identity-edit LoRA | `/generate`: prompt, negative_prompt, style, width, height, steps, guidance_scale, num_results(1-4), seed, randomize_seed, use_nsfw → Results；另 `/edit` 图生图 | ZeroGPU 访客额度 | **verified-interface ★首选** |
+| Pickullz/Krea2-Adult-NSFW-Plus-ZeroGPU（2026-12-23 新） | https://pickullz-krea2-adult-nsfw-plus-zerogpu.hf.space | Krea 2 Turbo (unsloth 镜像) + Quiho 成人向 LoRA（默认开）+ identity-edit LoRA | `/generate`: prompt, negative_prompt, style, width, height, steps, guidance_scale, num_results(1-4), seed, randomize_seed, use_nsfw → Results；另 `/edit` 图生图 | ZeroGPU 访客额度 | **verified-interface ★首选** |
 | Favely/qwen-image-uncensored-omni-demo（2026-12-21） | https://favely-qwen-image-uncensored-omni-demo.hf.space | chatrlabs Qwen-Image-2.1-Uncensored-Omni 量化版，Turbo 8 步 LoRA | `/text_to_image`: prompt, negative_prompt, mode, resolution, seed → Result；另 `/edit_image` | ZeroGPU | **verified-interface ★** |
 | Kenzie/moss-image-nsfw-uncensored-lora-demo（2026-12-25 最新） | https://kenzie-moss-image-nsfw-uncensored-lora-demo.hf.space | MOSS-Image-SFT + axiomofmind NSFW LoRA（触发词 moss_xvstyle 自动加） | `/generate`: prompt, negative_prompt, width, height, steps, guidance_scale, lora_scale, add_trigger, seed, randomize_seed | ZeroGPU | **verified-interface ★** |
 | AAVV26/Krea2-Adult-NSFW-good（2026-12-14） | https://aavv26-krea2-adult-nsfw-good.hf.space | Krea2 uncensored（README 自述） | `/generate`: prompt, negative_prompt, width, height, steps, guidance, seed, batch, use_lora, lora_repo, lora_scale | ZeroGPU | verified-interface |
@@ -23,12 +23,12 @@
 | imagejon/Noct-Q-Uncensored-Demo | https://imagejon-noct-q-uncensored-demo.hf.space | Noctaluna Noct-Q Uncensored Qwen-Image-2.1（INT8 反量化） | `/generate`: prompt, negative_prompt, steps, guidance, seed, randomize_seed, width, height | ZeroGPU | verified-interface |
 | Jaydisdollar/noct-q-uncensored-qwen-image | https://jaydisdollar-noct-q-uncensored-qwen-image.hf.space | 同上 Noct Q | `/generate` 同上 8 参 | ZeroGPU | verified-interface（Noct 备份） |
 | alexander00001/Krea2-Adult-NSFW（96 likes，Pickullz 的原版） | https://alexander00001-krea2-adult-nsfw.hf.space | Krea 2 Turbo 成人版 | `/_on_generate`、`/_on_generate_1`：param_0..7 无名参数，需对照 /config 映射 | ZeroGPU | verified-interface（参数无名，接入成本高） |
-| verveh/Krea-2-Turbo_I2I_IP_NSFW（2026-12-08） | https://verveh-krea-2-turbo-i2i-ip-nsfw.hf.space | Krea 2 Turbo + PornMaster/MuseByStableYogi checkpoint + LoRA 目录（含去审查 LoRA） | `/_generate_wrapper`：param_0..41 无名 42 参 | ZeroGPU | verified-interface（功能最全但参数最脏） |
+| verveh/Krea-2-Turbo_I2I_IP_NSFW（2026-12-08） | https://verveh-krea-2-turbo-i2i-ip-nsfw.hf.space | Krea 2 Turbo + PornMaster/MuseByStableYogi checkpoint + LoRA 目录（含成人向 LoRA） | `/_generate_wrapper`：param_0..41 无名 42 参 | ZeroGPU | verified-interface（功能最全但参数最脏） |
 | Rebelpink/Krea-2-Turbo_v2（2026-12-23） | https://rebelpink-krea-2-turbo-v2.hf.space | Krea-2-Turbo_v2 系（verveh 同族） | `/_generate_wrapper`：46 个无名参数 | ZeroGPU | verified-interface（同上） |
 | SeanO12138/Krea-2-Turbo_v2-improved（25 likes） | https://seano12138-krea-2-turbo-v2-improved.hf.space | Krea-2-Turbo_v2 + LoRA 目录 + SeedVR2 超分 | `/run`：50 个无名参数 | ZeroGPU | verified-interface（同上） |
 | XNet-admin-1/Krea-NSFW（2026-12-17，26 likes） | https://xnet-admin-1-krea-nsfw.hf.space | Krea 2 Turbo Revamped（ComfyUI 无头） | `/generate`: 仅 payload 一个参数（JSON 打包，需扒前端格式） | ZeroGPU | verified-interface（payload 格式未扒） |
 | Daankular/Krea2T-Revamped（2026-12-18） | https://daankular-krea2t-revamped.hf.space | Krea2 Turbo Revamped 同族 | `/generate`: payload 单参 | ZeroGPU | verified-interface（同上） |
-| Ziadhero/Krea2Max（2026-12-22） | https://ziadhero-krea2max.hf.space | Krea2（成人向未明示，名字沾边） | `/generate_image`: prompt, width, height, seed, steps, cfg | ZeroGPU | verified-interface（无审查未证实） |
+| Ziadhero/Krea2Max（2026-12-22） | https://ziadhero-krea2max.hf.space | Krea2（成人向未明示，名字沾边） | `/generate_image`: prompt, width, height, seed, steps, cfg | ZeroGPU | verified-interface（成人向未证实） |
 | MarkTheArtist/Spicy-krea2 | https://marktheartist-spicy-krea2.hf.space | Krea2 + LoRA（trigger word 自动加） | `/generate_image`: prompt, width, height, seed, steps, cfg, sampler_name, enable_lora, lora_name, lora_strength, trigger_word, prompt_enhance…；另 `/generate_batch` | ZeroGPU | verified-interface |
 | jt65/Qwen-Image-Edit-2511-LoRA-nsfw（34 likes） | https://jt65-qwen-image-edit-2511-lora-nsfw.hf.space | Qwen-Image-Edit-2511 + NSFW LoRA（编辑向） | `/infer`: gallery_images, prompt, lora_id, seed, randomize_seed, true_guidance_scale, num_inference_steps, width, height, auto_size | ZeroGPU | verified-interface（图生图/编辑） |
 | IbarakiDouji/WAI-NSFW-illustrious-SDXL（283 likes） | https://ibarakidouji-wai-nsfw-illustrious-sdxl.hf.space | Illustrious SDXL WAI-NSFW（二次元） | `/generate`: prompt, negative_prompt, seed, custom_width/height, guidance_scale, num_inference_steps, sampler, model_name, aspect_ratio_selector, use_upscaler… | ZeroGPU | verified-interface（二次元档） |
@@ -54,5 +54,5 @@
 ## 前三推荐
 
 1. **Pickullz/Krea2-Adult-NSFW-Plus-ZeroGPU**——2026-12-23 新空间，参数全命名、use_nsfw 开关、一次 1–4 张、带图生图编辑，接入成本最低。
-2. **Favely/qwen-image-uncensored-omni-demo**——Qwen-Image-2.1 去审查 Omni，`/text_to_image` 只有 5 个参数，Turbo 8 步省额度；Dee41282 同族已 RUNTIME_ERROR，用这台。
+2. **Favely/qwen-image-uncensored-omni-demo**——Qwen-Image-2.1 成人向 Omni，`/text_to_image` 只有 5 个参数，Turbo 8 步省额度；Dee41282 同族已 RUNTIME_ERROR，用这台。
 3. **Kenzie/moss-image-nsfw-uncensored-lora-demo**——2026-12-25 最新，MOSS-Image 新底模线，参数干净；与 Krea/Qwen 三条线互为备份。次选 AAVV26（Krea2，batch+自定义 LoRA repo）与 Noct Q 双台。

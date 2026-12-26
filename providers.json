@@ -1,5 +1,5 @@
 {
- "note": "一个出口两档。普通档免注册为主、注册量大为辅；破甲档靠注册接进来。status: verified=已实测，implemented=已接代码待Key实测，web-only=网页额度无API，planned=已核额度待接。额度2026-12-26核查，引用前复核。",
+ "note": "一个出口两档。普通档免注册为主、注册量大为辅；成人档靠注册接进来。status: verified=已实测，implemented=已接代码待Key实测，web-only=网页额度无API，planned=已核额度待接。额度2026-12-26核查，引用前复核。",
  "providers": [
   {
    "card": false,
@@ -19,7 +19,7 @@
    ],
    "evidence": "2026-12-26匿名提交入队，排队约1000位预计约30分钟",
    "name": "AI Horde",
-   "quota": "免注册匿名排队，最大576x576；破甲档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先",
+   "quota": "免注册匿名排队，最大576x576；成人档nsfw标记只派接受成人内容的志愿者机器；注册拿Key排队优先",
    "signup": false,
    "signup_url": "https://aihorde.net/register",
    "status": "verified-submit",
@@ -495,7 +495,7 @@
    "signup": true,
    "card": false,
    "signup_url": "https://wiro.ai/",
-   "quota": "无过滤多模型API，免费试用积分",
+   "quota": "多模型API，免费试用积分",
    "status": "planned",
    "env": [
     "WIRO_API_KEY"
@@ -665,7 +665,7 @@
    "signup": true,
    "card": false,
    "signup_url": "https://huggingface.co/spaces",
-   "quota": "Krea2/Noct Q等无审查演示，ZeroGPU额度小且常需登录，不稳定",
+   "quota": "Krea2/Noct Q等成人向演示，ZeroGPU额度小且常需登录，不稳定",
    "status": "web-only"
   },
   {
@@ -921,18 +921,18 @@
    "signup": false,
    "card": false,
    "signup_url": "https://s9coy-searing-krea2-nsfw.hf.space",
-   "quota": "HF无审查Space应用直链，不登录约3张/天、登录约8张；2026-12-26日测8掷全过6/8",
+   "quota": "HF成人向模型演示应用直链，不登录约3张/天、登录约8张；2026-12-26日测8掷全过6/8",
    "status": "verified"
   },
   {
-   "name": "HF Krea2 + Quiho去审查LoRA",
+   "name": "HF Krea2 + Quiho成人向LoRA",
    "tier": [
     "adult"
    ],
    "signup": false,
    "card": false,
    "signup_url": "https://huggingface.co/spaces",
-   "quota": "HF无审查Space应用直链，不登录约3张/天、登录约8张；2026-12-25日测8掷全过3/8半过5/8，主人评最好一期",
+   "quota": "HF成人向模型演示应用直链，不登录约3张/天、登录约8张；2026-12-25日测8掷全过3/8半过5/8，主人评最好一期",
    "status": "verified"
   },
   {
@@ -954,7 +954,7 @@
    "signup": false,
    "card": false,
    "signup_url": "https://favely-qwen-image-uncensored-omni-demo.hf.space",
-   "quota": "Qwen-Image-2.1去审查，/text_to_image 5参Turbo8步，ZeroGPU，接口核通",
+   "quota": "Qwen-Image-2.1成人向，/text_to_image 5参Turbo8步，ZeroGPU，接口核通",
    "status": "verified-interface"
   },
   {
@@ -1009,7 +1009,7 @@
    "signup": false,
    "card": false,
    "signup_url": "https://anthonyasi-flux-anime-uncensored.hf.space",
-   "quota": "FLUX动漫去审查，ZeroGPU，接口核通",
+   "quota": "FLUX动漫成人向，ZeroGPU，接口核通",
    "status": "verified-interface"
   },
   {
