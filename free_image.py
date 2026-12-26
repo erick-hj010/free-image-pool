@@ -30,7 +30,7 @@ Key 放环境变量或同目录 config.json（不要提交到仓库）:
     AIHORDE_API_KEY                     可选，注册后排队优先级高于匿名
 注册清单见 providers.json 与 SKILL.md。
 """
-import argparse, base64, json, os, shutil, subprocess, sys, tempfile, threading, time, uuid, urllib.parse, urllib.request
+import argparse, base64, json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -156,7 +156,7 @@ def _horde(path, payload=None, method=None):
 def horde_submit(prompt, w, h, seed, tier):
     adult = tier == "adult"
     payload = {"prompt": prompt,
-               "params": {"width": min(w, 576), "height": min(h, 576), "steps": 20,
+               "params": {"width": max(64, min(w, 576) // 64 * 64), "height": max(64, min(h, 576) // 64 * 64), "steps": 20,
                           "n": 1, "seed": str(seed)},
                "nsfw": adult, "censor_nsfw": not adult, "r2": True, "shared": False}
     last = None
@@ -208,7 +208,9 @@ def src_cloudflare(prompt, w, h, seed, tier):
     body = base64.b64decode(b64, validate=True)
     return body, sniff_ext(body)
 
-def _openai_images(url, key, model, prompt, w, h):
+def _openai_images(url, key, model, prompt, w, h, snap=None):
+    if snap:
+        w = h = snap
     d, _ = http_json(url, {"model": model, "prompt": prompt,
                            "image_size": f"{w}x{h}", "size": f"{w}x{h}", "n": 1},
                      {"Authorization": f"Bearer {key}"}, timeout=180)
@@ -237,7 +239,7 @@ def src_siliconflow(prompt, w, h, seed, tier):
 
 def src_zhipu(prompt, w, h, seed, tier):
     return _openai_images("https://open.bigmodel.cn/api/paas/v4/images/generations",
-                          config()["ZHIPU_API_KEY"], "cogview-3-flash", prompt, w, h)
+                          config()["ZHIPU_API_KEY"], "cogview-3-flash", prompt, w, h, snap=1024)
 
 def src_huggingface(prompt, w, h, seed, tier):
     url = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
@@ -268,7 +270,7 @@ def src_runware(prompt, w, h, seed, tier):
 def src_agnes(prompt, w, h, seed, tier):
     # Agnes Image Flash 当前促销$0，免费Key限速20RPM
     return _openai_images("https://apihub.agnes-ai.com/v1/images/generations",
-                          config()["AGNES_API_KEY"], "agnes-image-2.5-flash", prompt, w, h)
+                          config()["AGNES_API_KEY"], "agnes-image-2.5-flash", prompt, w, h, snap=1024)
 
 def src_ovh(prompt, w, h, seed, tier):
     # OVHcloud SDXL 匿名免注册免Key，每IP每模型2次/分钟，2027-02-10退役
@@ -304,9 +306,14 @@ def src_grexlabs(prompt, w, h, seed, tier):
         data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
     with urllib.request.urlopen(req, timeout=180) as r:
         d = json.loads(r.read())
-    url = d["data"][0].get("url")
+    items = d.get("data") or d.get("images") or []
+    item = items[0] if items else {}
+    if item.get("b64_json"):
+        data = base64.b64decode(item["b64_json"], validate=True)
+        return data, sniff_ext(data)
+    url = item.get("url")
     if not url:
-        raise RuntimeError("GrexLabs 返回为空")
+        raise RuntimeError(f"GrexLabs 返回无图片: {str(d)[:200]}")
     data = download(url)
     return data, sniff_ext(data)
 
@@ -355,10 +362,19 @@ def _gradio_space(host, endpoint, data, timeout=900):
         req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout) as r:
             lines = [ln.decode("utf-8", "ignore") for ln in r]
+    event = ""
+    payloads = []
     for line in lines:
         line = line.strip()
+        if line.startswith("event:"):
+            event = line[6:].strip()
+            continue
         if not line.startswith("data:"):
             continue
+        payloads.append((event, line))
+    # 只取 complete 事件后的结果，避免拿到中间预览图；无 complete 时退回最后一条
+    ordered = [ln for ev, ln in payloads if ev == "complete"] or [ln for _, ln in payloads][-1:]
+    for line in ordered:
         try:
             payload = json.loads(line[5:])
         except Exception:
@@ -385,7 +401,9 @@ def _gradio_space(host, endpoint, data, timeout=900):
                 if urllib.parse.urlsplit(img_url).scheme.lower() != "https":
                     raise RuntimeError("HF Space 返回了非 HTTPS 图片地址")
                 proc = subprocess.run(
-                    [curl_path, "-fsS", "--max-time", "180", "--", img_url],
+                    [curl_path, "-fsS", "--max-time", "180"] +
+                    (["--header", "Authorization: Bearer " + tok] if tok else []) +
+                    ["--", img_url],
                     capture_output=True, timeout=240)
                 if proc.returncode != 0 or not proc.stdout:
                     raise RuntimeError("HF 图片下载失败")
@@ -446,9 +464,10 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
     errors = []
     if tier == "adult":
         normalized = prompt.strip().lower()
-        import re
-        if not normalized.startswith("fictional adult character") or not re.search(r"\b(?:1[89]|[2-9][0-9]|1[0-9]{2})-year-old\b", normalized):
-            raise ValueError("成人档提示词须以 fictional adult character 开头，并写明成年年龄（如 30-year-old）")
+        ages = [int(a) for a in re.findall(r"\b(\d{1,3})\s*(?:-|\s)?years?[\s-]old\b", normalized)]
+        if (not normalized.startswith("fictional adult character") or not ages
+                or any(a < 18 for a in ages)):
+            raise ValueError("成人档提示词须以 fictional adult character 开头，并写明成年年龄（如 30-year-old），且不得出现未成年年龄")
     # 1) 有 Key 的快源逐个试
     for name, fn, missing, _ in ready_providers(tier):
         if fn is None or missing or name in ("Pollinations", "OVHcloud SDXL"):
@@ -481,7 +500,11 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
         except Exception as e:
             errors.append(f"OVHcloud: {safe_error(e)}")
             log(f"[聚合/normal] OVHcloud 没成（{safe_error(e)}），投 AI Horde…")
-    jid = horde_submit(prompt, min(w, 512), min(h, 512), seed, tier)
+    try:
+        jid = horde_submit(prompt, min(w, 512), min(h, 512), seed, tier)
+    except Exception as e:
+        errors.append(f"AI Horde: {safe_error(e)}")
+        raise SystemExit("源头都没出图：" + "；".join(errors))
     log(f"[聚合/{tier}] AI Horde 已入队（{jid}）" +
         ("，排队中…" if tier == "normal" else "，成人档排队中…"))
     deadline = time.time() + timeout
@@ -510,8 +533,12 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
     raise SystemExit("源头都没出图：" + "；".join(errors) + "；AI Horde 超时")
 
 def generate_batch(prompt, count, tier="normal", w=768, h=768, seed=42):
-    """批量：逐张走聚合调度（逐张走调度），返回结果列表。"""
-    return [generate(prompt, tier, w, h, seed + i) for i in range(count)]
+    """批量：逐张生成逐张产出，单张失败不拖垮整批。产出 (序号, 结果或异常)。"""
+    for i in range(count):
+        try:
+            yield i + 1, generate(prompt, tier, w, h, seed + i)
+        except BaseException as e:
+            yield i + 1, e
 
 def show_status():
     cfg = config()
@@ -519,7 +546,7 @@ def show_status():
     for tier, label in [("normal", "普通档"), ("adult", "成人档")]:
         print(f"[{label}]")
         for name, fn, missing, note in ready_providers(tier):
-            state = "可用" if not missing else f"缺Key: {', '.join(missing)}（注册清单见SKILL.md）"
+            state = ("可尝试（未验收）" if tier == "adult" else "可用") if not missing else f"缺Key: {', '.join(missing)}（注册清单见SKILL.md）"
             if name == "Pollinations" and poll_ready_in() > 0:
                 state = f"冷却中，还剩 {poll_ready_in():.0f} 秒"
             print(f"  {name:<24} {state} · {note}")
@@ -562,13 +589,21 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(req, dict) or not isinstance(req.get("prompt"), str) or not req["prompt"].strip():
                 return self._json(400, {"error": "prompt 必须是非空字符串"})
             tier = "adult" if "adult" in str(req.get("model", "")) or req.get("tier") == "adult" else "normal"
-            size = str(req.get("size", "768x768")).lower().split("x")
-            w, h = int(size[0]), int(size[1]) if len(size) > 1 else int(size[0])
+            m = re.fullmatch(r"(\d+)(?:x(\d+))?", str(req.get("size", "768x768")).lower().strip())
+            if not m:
+                return self._json(400, {"error": "size 格式须为 宽x高，如 768x768"})
+            w, h = int(m.group(1)), int(m.group(2) or m.group(1))
             if not (64 <= w <= 2048 and 64 <= h <= 2048):
                 return self._json(400, {"error": "尺寸必须在 64 到 2048 之间"})
-            data, ext, src = generate(req["prompt"], tier, w, h, int(req.get("seed", 42)))
+            try:
+                seed = int(req.get("seed", 42))
+            except (TypeError, ValueError):
+                return self._json(400, {"error": "seed 必须是整数"})
+            data, ext, src = generate(req["prompt"], tier, w, h, seed)
             self._json(200, {"created": int(time.time()), "provider": src, "tier": tier,
                              "data": [{"b64_json": base64.b64encode(data).decode()}]})
+        except ValueError as e:
+            self._json(400, {"error": safe_error(e)})
         except SystemExit as e:
             self._json(502, {"error": safe_error(e)})
         except Exception as e:
@@ -600,6 +635,8 @@ if __name__ == "__main__":
         show_status(); sys.exit(0)
     if a.check:
         ok = bad = skip = 0
+        for name, fn, missing, note in ready_providers("adult"):
+            print(f"未验 {name}（成人档不做快速验收，避免无意生成成人图；--status 的可尝试仅指无需Key）"); skip += 1
         for name, fn, missing, note in ready_providers("normal"):
             if fn is None:
                 print(f"跳过 {name}（排队源，不做快速验收）"); skip += 1; continue
@@ -618,12 +655,18 @@ if __name__ == "__main__":
         ThreadingHTTPServer(("127.0.0.1", a.serve), Handler).serve_forever()
     if not a.prompt:
         p.error("需要画面描述，或用 --status / --serve")
-    stem = a.out.rpartition(".")[0] or a.out
-    results = (generate_batch(a.prompt, a.count, a.tier, a.width, a.height, a.seed)
-               if a.count > 1 else
-               [generate(a.prompt, a.tier, a.width, a.height, a.seed)])
-    for i, (data, ext, src) in enumerate(results, 1):
+    stem = os.path.splitext(a.out)[0] or a.out
+    failed = 0
+    for i, result in generate_batch(a.prompt, a.count, a.tier, a.width, a.height, a.seed):
+        if isinstance(result, BaseException):
+            failed += 1
+            print(f"第 {i} 张失败: {safe_error(result)}", file=sys.stderr)
+            continue
+        data, ext, src = result
         ext = sniff_ext(data)
         path = f"{stem}-{i}.{ext}" if a.count > 1 else f"{stem}.{ext}"
         write_image(path, data)
         print(f"成了: {path}（{len(data)} 字节，{a.tier}档，来自 {src}）")
+    if failed:
+        print(f"批量完成：成功 {a.count - failed} 张，失败 {failed} 张", file=sys.stderr)
+        sys.exit(1)
