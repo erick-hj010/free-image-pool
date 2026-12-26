@@ -98,3 +98,18 @@ Runware 注册送$2约1000张已接代码，填 `RUNWARE_API_KEY`；一次性待
 Hugging Face 上的无审查生图模型演示（Spaces）是破甲档现成路子：不登录每天约3张、登录约8张量级，虚构成年人物。智能体操作：用应用直链（xxx.hf.space）打开，不用 Space 介绍页（有内容墙），填英文提示词生成，下载交付。注意 ZeroGPU 额度有限、常需登录 HF 账号、排队不稳定，适合每天定量出图，不适合批量；批量走 Perchance。浏览器代操作优先云浏览器，手机浏览器执行者对深水内容可能拒绝。
 
 实测两家（2026-12-26）：Searing Krea-2 NSFW（s9coy-searing-krea2-nsfw.hf.space，当日8掷全过6/8）；Krea2+Quiho去审查LoRA（2026-12-25日测，主人评最好一期）。
+
+## 破甲档选用顺序（写死，照此执行）
+
+**第一：HF 无审查脚本直连，迅速出图。** 代码已接（HF Searing Krea-2 NSFW），`--tier adult` 自动先走它：免登录每天约3张，config 填 HF_TOKEN 约8张，单张约10-60秒。不用浏览器、不用人工。额度用完报错 ZeroGPU limit，自动换第二。
+
+**第二：Perchance 不限量，浏览器代操作。** HF 额度用完或要批量时走这条，连出不限量。智能体用云浏览器逐步操作（手机浏览器执行者对深水可能拒绝，优先云端）：
+1. 打开 perchance.org/ai-text-to-image-generator，无登录无验证。
+2. Art Style 切 Professional Photo（新环境默认 Painted Anime，不切出动漫图）、Shape 切 Portrait、How many 按需默认4。
+3. Description 清空旧词，填英文提示词（虚构成年人物写清年龄与 fictional）。
+4. 点 generate，等数十秒出齐 512x768 无水印。页面重渲染元素引用易失效，填不进用视觉定位。
+5. **需要人工操作的地方（只有这一处）**：图被 PG-13 过滤拦截时，点图下 change settings，把面板交给用户本人：勾 I am over 18 years old、选 Disable filter permanently、点 save。年龄声明智能体不代勾。用户关过滤后被拦图直接显现，或重跑。关一次永久生效，之后全自动。
+6. 下载：图下 private save → 底部 private gallery → download。图库偶发数据库报错保存不上，刷新重生成再下载。
+7. 确认文件大小后交付用户。尺度实测：泳装/内衣/深水写实均通（内衣深水需先关过滤）。
+
+**第三：AI Horde 接口排队兜底。** 前两条都不可用时自动入队，慢，可能几十分钟。
