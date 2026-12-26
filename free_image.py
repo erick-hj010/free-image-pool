@@ -30,7 +30,7 @@ Key 放环境变量或同目录 config.json（不要提交到仓库）:
     AIHORDE_API_KEY                     可选，注册后排队优先级高于匿名
 注册清单见 providers.json 与 SKILL.md。
 """
-import argparse, base64, json, os, shutil, subprocess, sys, time, uuid, urllib.parse, urllib.request
+import argparse, base64, json, os, shutil, subprocess, sys, tempfile, threading, time, uuid, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,13 +39,16 @@ UA = "Mozilla/5.0 free-image-pool/1.0"
 POLL_BASE = "https://image.pollinations.ai/prompt/"
 HORDE = "https://aihorde.net/api/v2"
 POLL_COOLDOWN = 45
+STATE_LOCK = threading.Lock()
 
 def config():
     cfg = {}
     try:
-        with open(os.path.join(HERE, "config.json")) as f:
+        with open(os.path.join(HERE, "config.json"), encoding="utf-8") as f:
             cfg = json.load(f)
-    except Exception:
+        if not isinstance(cfg, dict):
+            raise ValueError("config.json 必须是 JSON 对象")
+    except FileNotFoundError:
         pass
     for k in ["CF_ACCOUNT_ID", "CF_API_TOKEN", "SILICONFLOW_API_KEY",
               "ZHIPU_API_KEY", "HF_TOKEN", "AIHORDE_API_KEY",
@@ -54,14 +57,25 @@ def config():
             cfg[k] = os.environ[k]
     return cfg
 
+def safe_error(exc):
+    msg = str(exc)
+    try:
+        for value in config().values():
+            if isinstance(value, str) and len(value) >= 4:
+                msg = msg.replace(value, "[REDACTED]")
+    except Exception:
+        pass
+    return msg[:500]
+
 def log(msg):
     print(msg, file=sys.stderr)
 
 # ---------- 冷却记账 ----------
 def load_state():
     try:
-        with open(STATE) as f:
-            return json.load(f)
+        with open(STATE, encoding="utf-8") as f:
+            state = json.load(f)
+        return state if isinstance(state, dict) else {}
     except Exception:
         return {}
 
@@ -69,13 +83,19 @@ def poll_ready_in():
     return max(0, load_state().get("pollinations_next", 0) - time.time())
 
 def mark_poll_used():
-    st = load_state()
-    st["pollinations_next"] = time.time() + POLL_COOLDOWN
-    try:
-        with open(STATE, "w") as f:
-            json.dump(st, f)
-    except Exception:
-        pass
+    with STATE_LOCK:
+        st = load_state()
+        st["pollinations_next"] = time.time() + POLL_COOLDOWN
+        tmp = STATE + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(st, f)
+            os.replace(tmp, STATE)
+        except OSError:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 def http_json(url, payload, headers, timeout=120):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
@@ -90,9 +110,24 @@ def sniff_ext(data):
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP": return "webp"
     raise RuntimeError("上游返回的不是图片")
 
+def write_image(path, data):
+    """Write beside the destination and atomically replace it after a full write."""
+    directory = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(prefix=".free-image-", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
 def download(url):
-    if not url.startswith("https://"):
-        raise RuntimeError(f"拒绝非 https 下载: {url[:60]}")
+    if urllib.parse.urlsplit(url).scheme.lower() != "https":
+        raise RuntimeError("拒绝非 HTTPS 图片下载")
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
@@ -130,7 +165,7 @@ def horde_submit(prompt, w, h, seed, tier):
             return _horde("/generate/async", payload)["id"]
         except Exception as e:
             last = e
-            log(f"[聚合] AI Horde 投递失败（{e}），重试 {attempt + 1}/3…")
+            log(f"[聚合] AI Horde 投递失败（{safe_error(e)}），重试 {attempt + 1}/3…")
             time.sleep(3)
     raise RuntimeError(f"AI Horde 投递三次失败: {last}")
 
@@ -145,7 +180,8 @@ def horde_fetch(jid):
     if not gens:
         raise RuntimeError("AI Horde 返回为空，可能被过滤")
     img = gens[0]["img"]
-    return (download(img) if img.startswith("http") else base64.b64decode(img)), "webp"
+    data = download(img) if img.startswith("http") else base64.b64decode(img, validate=True)
+    return data, sniff_ext(data)
 
 def horde_cancel(jid):
     try:
@@ -164,12 +200,13 @@ def src_cloudflare(prompt, w, h, seed, tier):
     with urllib.request.urlopen(req, timeout=180) as r:
         body, ctype = r.read(), r.headers.get_content_type()
     if ctype.startswith("image/"):
-        return body, ctype.split("/")[-1].replace("jpeg", "jpg")
+        return body, sniff_ext(body)
     d = json.loads(body)
     b64 = (d.get("result") or {}).get("image")
     if not b64:
         raise ValueError(f"Cloudflare 返回异常: {str(d)[:200]}")
-    return base64.b64decode(b64), "jpg"
+    body = base64.b64decode(b64, validate=True)
+    return body, sniff_ext(body)
 
 def _openai_images(url, key, model, prompt, w, h):
     d, _ = http_json(url, {"model": model, "prompt": prompt,
@@ -177,11 +214,13 @@ def _openai_images(url, key, model, prompt, w, h):
                      {"Authorization": f"Bearer {key}"}, timeout=180)
     item = (d.get("data") or d.get("images") or [{}])[0]
     if item.get("b64_json"):
-        return base64.b64decode(item["b64_json"]), "jpg"
+        body = base64.b64decode(item["b64_json"], validate=True)
+        return body, sniff_ext(body)
     img_url = item.get("url")
     if not img_url:
         raise ValueError(f"返回无图片: {str(d)[:200]}")
-    return download(img_url), "jpg"
+    body = download(img_url)
+    return body, sniff_ext(body)
 
 def src_siliconflow(prompt, w, h, seed, tier):
     # Kolors 只认固定尺寸，768 会回 400（2026-12-26 实测），吸附到 1024x1024
@@ -193,7 +232,8 @@ def src_siliconflow(prompt, w, h, seed, tier):
     url = (d.get("images") or [{}])[0].get("url")
     if not url:
         raise ValueError(f"硅基流动返回无图片: {str(d)[:200]}")
-    return download(url), "png"
+    body = download(url)
+    return body, sniff_ext(body)
 
 def src_zhipu(prompt, w, h, seed, tier):
     return _openai_images("https://open.bigmodel.cn/api/paas/v4/images/generations",
@@ -205,7 +245,8 @@ def src_huggingface(prompt, w, h, seed, tier):
         headers={"Authorization": f"Bearer {config()['HF_TOKEN']}",
                  "Content-Type": "application/json", "User-Agent": UA}, method="POST")
     with urllib.request.urlopen(req, timeout=300) as r:
-        return r.read(), "jpg"
+        body = r.read()
+    return body, sniff_ext(body)
 
 
 def src_runware(prompt, w, h, seed, tier):
@@ -220,7 +261,8 @@ def src_runware(prompt, w, h, seed, tier):
     url = item.get("imageURL")
     if not url:
         raise ValueError(f"Runware返回无图片: {str(d)[:200]}")
-    return download(url), "jpg"
+    body = download(url)
+    return body, sniff_ext(body)
 
 
 def src_agnes(prompt, w, h, seed, tier):
@@ -237,9 +279,11 @@ def src_ovh(prompt, w, h, seed, tier):
                       "n": 1, "size": size}, {}, timeout=180)
     item = (d.get("data") or [{}])[0]
     if item.get("b64_json"):
-        return base64.b64decode(item["b64_json"]), "jpg"
+        body = base64.b64decode(item["b64_json"], validate=True)
+        return body, sniff_ext(body)
     if item.get("url"):
-        return download(item["url"]), "jpg"
+        body = download(item["url"])
+        return body, sniff_ext(body)
     raise ValueError(f"OVH返回无图片: {str(d)[:200]}")
 
 # 源头表: 名字, 档位, 需要的Key(空=免注册), 实现, 免费额度说明
@@ -271,39 +315,41 @@ def _gradio_space(host, endpoint, data, timeout=900):
     tok = config().get("HF_TOKEN")
     if tok:
         headers["Authorization"] = f"Bearer {tok}"
-    if shutil.which("curl"):
+    curl_path = shutil.which("curl")
+    if curl_path:
         # POST 也走 curl：urllib 经代理会被掐断（2026-12-26 实测 Remote end closed）
-        import tempfile
-        cfg = 'header = "Content-Type: application/json"\n'
-        if tok:
-            cfg += 'header = "Authorization: Bearer ' + tok + '"\n'
         with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as tf:
             tf.write(json.dumps({"data": data}).encode())
             tf_path = tf.name
         try:
             proc = subprocess.run(
-                ["curl", "-sS", "--max-time", "180", "-X", "POST", "-K", "-",
-                 "--data-binary", "@" + tf_path,
+                [curl_path, "-fsS", "--max-time", "180", "-X", "POST",
+                 "--header", "Content-Type: application/json"] +
+                (["--header", "Authorization: Bearer " + tok] if tok else []) +
+                ["--data-binary", "@" + tf_path,
                  f"https://{host}/gradio_api/call/{endpoint}"],
-                input=cfg.encode(), capture_output=True, timeout=240)
+                capture_output=True, timeout=240)
         finally:
             os.unlink(tf_path)
         if proc.returncode != 0:
             raise RuntimeError("HF Space POST 失败: " + proc.stderr.decode("utf-8", "ignore")[:200])
-        event_id = json.loads(proc.stdout)["event_id"]
+        try:
+            event_id = json.loads(proc.stdout)["event_id"]
+        except (ValueError, KeyError, TypeError) as e:
+            raise RuntimeError("HF Space 提交响应格式无效") from e
     else:
         req = urllib.request.Request(f"https://{host}/gradio_api/call/{endpoint}",
             data=json.dumps({"data": data}).encode(), headers=headers)
         with urllib.request.urlopen(req, timeout=180) as r:
             event_id = json.loads(r.read())["event_id"]
     url = f"https://{host}/gradio_api/call/{endpoint}/{event_id}"
-    if shutil.which("curl"):
-        cfg = ""
-        if tok:
-            cfg = 'header = "Authorization: Bearer ' + tok + '"\n'
+    if curl_path:
         proc = subprocess.run(
-            ["curl", "-sS", "-N", "--max-time", str(timeout), "-K", "-", url],
-            input=cfg.encode(), capture_output=True, timeout=timeout + 60)
+            [curl_path, "-fsS", "-N", "--max-time", str(timeout)] +
+            (["--header", "Authorization: Bearer " + tok] if tok else []) + [url],
+            capture_output=True, timeout=timeout + 60)
+        if proc.returncode != 0:
+            raise RuntimeError("HF Space 事件流请求失败")
         lines = proc.stdout.decode("utf-8", "ignore").splitlines()
     else:
         req = urllib.request.Request(url, headers=headers)
@@ -335,13 +381,12 @@ def _gradio_space(host, endpoint, data, timeout=900):
             return None
         img_url = find_url(payload)
         if img_url:
-            if shutil.which("curl"):
-                cfg = ""
-                if tok:
-                    cfg = 'header = "Authorization: Bearer ' + tok + '"\n'
+            if curl_path:
+                if urllib.parse.urlsplit(img_url).scheme.lower() != "https":
+                    raise RuntimeError("HF Space 返回了非 HTTPS 图片地址")
                 proc = subprocess.run(
-                    ["curl", "-sS", "--max-time", "180", "-K", "-", img_url],
-                    input=cfg.encode(), capture_output=True, timeout=240)
+                    [curl_path, "-fsS", "--max-time", "180", "--", img_url],
+                    capture_output=True, timeout=240)
                 if proc.returncode != 0 or not proc.stdout:
                     raise RuntimeError("HF 图片下载失败")
                 blob = proc.stdout
@@ -399,6 +444,11 @@ def ready_providers(tier):
 def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
     """返回 (bytes, ext, 源头名)。快源优先，免注册源顺序回退，失败自动换源。"""
     errors = []
+    if tier == "adult":
+        normalized = prompt.strip().lower()
+        import re
+        if not normalized.startswith("fictional adult character") or not re.search(r"\b(?:1[89]|[2-9][0-9]|1[0-9]{2})-year-old\b", normalized):
+            raise ValueError("成人档提示词须以 fictional adult character 开头，并写明成年年龄（如 30-year-old）")
     # 1) 有 Key 的快源逐个试
     for name, fn, missing, _ in ready_providers(tier):
         if fn is None or missing or name in ("Pollinations", "OVHcloud SDXL"):
@@ -406,28 +456,31 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
         try:
             log(f"[聚合/{tier}] 试 {name}…")
             data, ext = fn(prompt, w, h, seed, tier)
+            ext = sniff_ext(data)
             return data, ext, name
         except Exception as e:
-            errors.append(f"{name}: {e}")
-            log(f"[聚合/{tier}] {name} 没成（{e}），换源…")
+            errors.append(f"{name}: {safe_error(e)}")
+            log(f"[聚合/{tier}] {name} 没成（{safe_error(e)}），换源…")
     # 2) 免注册顺序回退: Pollinations(仅普通档) vs AI Horde
     if tier == "normal" and poll_ready_in() <= 0:
         try:
             log("[聚合/normal] Pollinations 可用，先用它…")
             data, ext = src_pollinations(prompt, w, h, seed, tier)
+            ext = sniff_ext(data)
             return data, ext, "Pollinations"
         except Exception as e:
             mark_poll_used()
-            errors.append(f"Pollinations: {e}")
-            log(f"[聚合/normal] Pollinations 没成（{e}），投 AI Horde 并等冷却回抢…")
+            errors.append(f"Pollinations: {safe_error(e)}")
+            log(f"[聚合/normal] Pollinations 没成（{safe_error(e)}），投 AI Horde 并等冷却回抢…")
     if tier == "normal":
         try:
             log("[聚合/normal] 试 OVHcloud SDXL（免注册）…")
             data, ext = src_ovh(prompt, w, h, seed, tier)
+            ext = sniff_ext(data)
             return data, ext, "OVHcloud SDXL"
         except Exception as e:
-            errors.append(f"OVHcloud: {e}")
-            log(f"[聚合/normal] OVHcloud 没成（{e}），投 AI Horde…")
+            errors.append(f"OVHcloud: {safe_error(e)}")
+            log(f"[聚合/normal] OVHcloud 没成（{safe_error(e)}），投 AI Horde…")
     jid = horde_submit(prompt, min(w, 512), min(h, 512), seed, tier)
     log(f"[聚合/{tier}] AI Horde 已入队（{jid}）" +
         ("，排队中…" if tier == "normal" else "，成人档排队中…"))
@@ -436,23 +489,25 @@ def generate(prompt, tier="normal", w=768, h=768, seed=42, timeout=3600):
         if tier == "normal" and poll_ready_in() <= 0:
             try:
                 data, ext = src_pollinations(prompt, w, h, seed, tier)
+                ext = sniff_ext(data)
                 horde_cancel(jid)
                 return data, ext, "Pollinations（冷却后抢先）"
             except Exception as e:
                 mark_poll_used()
-                log(f"[聚合/normal] Pollinations 回抢没成（{e}）")
+                log(f"[聚合/normal] Pollinations 回抢没成（{safe_error(e)}）")
         try:
             done, wt, qp = horde_poll(jid)
         except Exception as e:
             done, wt, qp = False, None, None
-            log(f"[聚合/{tier}] 查 AI Horde 失败（{e}）")
+            log(f"[聚合/{tier}] 查 AI Horde 失败（{safe_error(e)}）")
         if done:
             data, ext = horde_fetch(jid)
+            ext = sniff_ext(data)
             return data, ext, "AI Horde" + ("（成人档）" if tier == "adult" else "")
         log(f"[聚合/{tier}] AI Horde 排队 {qp} 位、预计 {wt} 秒")
         time.sleep(min(15, max(1, poll_ready_in() if tier == "normal" else 15)))
     horde_cancel(jid)
-    raise SystemExit("两档源头都没出图：" + "；".join(errors) + "；AI Horde 超时")
+    raise SystemExit("源头都没出图：" + "；".join(errors) + "；AI Horde 超时")
 
 def generate_batch(prompt, count, tier="normal", w=768, h=768, seed=42):
     """批量：逐张走聚合调度（逐张走调度），返回结果列表。"""
@@ -500,17 +555,24 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/images/generations":
             return self._json(404, {"error": "not found"})
         try:
-            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            length = int(self.headers.get("Content-Length", 0))
+            if length <= 0 or length > 1024 * 1024:
+                return self._json(400, {"error": "请求体长度无效"})
+            req = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(req, dict) or not isinstance(req.get("prompt"), str) or not req["prompt"].strip():
+                return self._json(400, {"error": "prompt 必须是非空字符串"})
             tier = "adult" if "adult" in str(req.get("model", "")) or req.get("tier") == "adult" else "normal"
             size = str(req.get("size", "768x768")).lower().split("x")
             w, h = int(size[0]), int(size[1]) if len(size) > 1 else int(size[0])
+            if not (64 <= w <= 2048 and 64 <= h <= 2048):
+                return self._json(400, {"error": "尺寸必须在 64 到 2048 之间"})
             data, ext, src = generate(req["prompt"], tier, w, h, int(req.get("seed", 42)))
             self._json(200, {"created": int(time.time()), "provider": src, "tier": tier,
                              "data": [{"b64_json": base64.b64encode(data).decode()}]})
         except SystemExit as e:
-            self._json(502, {"error": str(e)})
+            self._json(502, {"error": safe_error(e)})
         except Exception as e:
-            self._json(500, {"error": str(e)})
+            self._json(500, {"error": safe_error(e)})
 
     def log_message(self, *a):
         pass
@@ -530,6 +592,10 @@ if __name__ == "__main__":
     p.add_argument("--check", action="store_true",
                    help="逐家实测已填Key的源头能否真出图（注册后验收用）")
     a = p.parse_args()
+    if not 1 <= a.count <= 100:
+        p.error("--count 必须在 1 到 100 之间")
+    if not (64 <= a.width <= 2048 and 64 <= a.height <= 2048):
+        p.error("--width 和 --height 必须在 64 到 2048 之间")
     if a.status:
         show_status(); sys.exit(0)
     if a.check:
@@ -543,7 +609,7 @@ if __name__ == "__main__":
                 data, ext = fn("a red apple on a white table, photo", 768, 768, 42, "normal")
                 print(f"通过 {name}（真出图 {len(data)} 字节）"); ok += 1
             except Exception as e:
-                print(f"失败 {name}：{e}（查 Key 是否填对、额度是否开通）"); bad += 1
+                print(f"失败 {name}：{safe_error(e)}（查 Key 是否填对、额度是否开通）"); bad += 1
         print(f"验收结果：通过 {ok} 家，失败 {bad} 家，未接/跳过 {skip} 家")
         sys.exit(1 if bad else 0)
     if a.serve:
@@ -559,6 +625,5 @@ if __name__ == "__main__":
     for i, (data, ext, src) in enumerate(results, 1):
         ext = sniff_ext(data)
         path = f"{stem}-{i}.{ext}" if a.count > 1 else f"{stem}.{ext}"
-        with open(path, "wb") as f:
-            f.write(data)
+        write_image(path, data)
         print(f"成了: {path}（{len(data)} 字节，{a.tier}档，来自 {src}）")

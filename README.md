@@ -19,7 +19,9 @@ python3 free_image.py "a cat" --count 4 -o cats.jpg                 # 批量
 
 提示词英文更稳。打印「成了」并写明来自哪个源头，才算出图成功。
 
-**免注册开箱体验**：普通档三源自动调度——Pollinations（约3秒，每45秒一张）、OVHcloud SDXL（约11秒，每分钟2张）、AI Horde（排队兜底）。装上技能不用注册任何账号，短期生图丝滑；连出多张自动换源，不用等冷却。成人档脚本直连 HF 成人向 Space（填免费 HF token 后约 8 张/天/号，一个月实测；匿名额度小）与 AI Horde 成人通道（排队慢，可能返回穿衣服的图，必须验图）；Perchance 站点成人实测通，但智能体浏览器代操作冷启动可能被执行端回绝、不保证成功，用户网页自填最稳（2026-12-26 复测）。
+未指定时使用普通档、768×768、单张、seed 42，输出名为 `output.jpg`。实际文件扩展名按返回图片格式确定。批量数量支持 1–100，宽高支持 64–2048。
+
+**免注册开箱体验**：普通档四源自动调度。GrexLabs 先尝试，Pollinations（约3秒，每45秒一张）与 OVHcloud SDXL（约11秒，每分钟2张）随后回退，AI Horde 排队兜底。源站限流、网络情况和额度会影响可用性，批量时可能等待冷却。成人档脚本直连 HF 成人向 Space（填免费 HF token 后约 8 张/天/号，一个月实测；匿名额度小）与 AI Horde 成人通道（排队慢，可能返回穿衣服的图，必须验图）；Perchance 站点成人实测通，但由用户在网页自用。成人档提示词必须以 `fictional adult character` 开头，并写明成年年龄，例如 `30-year-old`。
 
 ## 填 Key 加量（你注册的接进来）
 
@@ -33,6 +35,7 @@ python3 free_image.py "a cat" --count 4 -o cats.jpg                 # 批量
 | 智谱 CogView-3-Flash | 免费模型 | open.bigmodel.cn 手机号+实名 | 控制台 API Keys 新建 | `ZHIPU_API_KEY` |
 | Hugging Face FLUX | 小额免费额度 | huggingface.co/join 邮箱 | Settings > Access Tokens | `HF_TOKEN` |
 | AI Horde（可选） | 匿名可用，注册排队优先 | aihorde.net/register | 注册后页面给 Key | `AIHORDE_API_KEY` |
+| GrexLabs | 公开称匿名100次/天，政策可能变化 | 免注册 | 无需 Key | — |
 
 ## 接口形态（给程序/智能体接）
 
@@ -47,7 +50,7 @@ curl http://127.0.0.1:8787/v1/images/generations \
 
 返回 `data[0].b64_json`，另带 `provider`（实际出图的源头）和 `tier`。`GET /v1/models`、`GET /providers` 看档位与各源就绪状态。给智能体的说明在 `SKILL.md`。
 
-## 全部源头清单（91 家，节选表），2026-12-26 核查，额度以官网当日为准）
+## 全部源头清单（providers.json 共 91 条，以下为节选），2026-12-26 核查，额度以官网当日为准）
 
 普通档：免注册为主，注册量大为辅。
 
@@ -69,6 +72,7 @@ curl http://127.0.0.1:8787/v1/images/generations \
 | NightCafe | 注册 | 每天5积分，网页使用 | 网页 |
 | Ideogram | 注册 | 每周30积分，网页使用 | 网页 |
 | OVHcloud SDXL | 不用 | 免注册免Key匿名每IP每分钟2张，2027-02-10退役 | 已接代码 |
+| GrexLabs | 不用 | 匿名接口；一次实测返回512×512图像，额度口径以服务方为准 | 已接代码 |
 | Agnes AI | 注册 | Image Flash促销$0，免费Key限速20次/分钟 | 已接代码 |
 | NVIDIA NIM | 注册 | FLUX.1-schnell试用额度，约40次/分钟，仅测试用途，需手机号 | 待接 |
 | 魔搭 ModelScope | 注册 | 每天250魔粒，绑阿里云实名，含通义万相/SD | 待接 |
@@ -116,7 +120,7 @@ curl http://127.0.0.1:8787/v1/images/generations \
 ## 验证口径（严谨版）
 - ✅ 实测：2026-12-26 真出图并亲眼看过（Pollinations、OVHcloud、硅基流动、Perchance 泳装档代操作）。
 - verified-submit：只验过提交入队，未等到出图（AI Horde 普通/成人档）。
-- 已接代码：代码写好、缺 Key 未真出图（Cloudflare、智谱、HF、Runware、Agnes）。
+- 已接代码：已加入调度；Cloudflare、智谱、HF、Runware、Agnes 尚未在本地凭据下验收。GrexLabs 另有公开接口实测记录。
 - 网页/待接：额度为 2026-12-26 检索核查，未实测，引用前复核官网。
 成人尺度：Perchance 网页版由用户本人按站点规则完成年龄确认后使用，站点实测可出成人写实图；智能体浏览器代操作成功率不保证（2026-12-26 复测）。HF 脚本直连带 token 同日实测出成人图；AI Horde 默认模型两次返回穿衣服的图，不算成人档成功。成人内容只限虚构成年角色。
 

@@ -17,7 +17,7 @@ description: 免费聚合生图技能。一个出口调度多家免费生图源�
 ## 形态
 
 - **一个出口**：本地 OpenAI 兼容接口，或一条命令，同一套调度。
-- **普通档** `free-normal`：免注册为主（Pollinations、OVHcloud、AI Horde），注册量大为辅（Cloudflare 每天约 170 张、Runware 注册送 $2、硅基流动、智谱、Hugging Face）。
+- **普通档** `free-normal`：免注册为主（GrexLabs、Pollinations、OVHcloud、AI Horde），注册量大为辅（Cloudflare 每天约 170 张、Runware 注册送 $2、硅基流动、智谱、Hugging Face）。GrexLabs 在普通档调度中先尝试，免注册源受上游额度和服务状态影响。
 - **成人档** `free-adult`：主力是 Hugging Face 上公开的成人向模型演示（Spaces）脚本直连，填免费 HF token 后约 8 张/天/号（一个月实测），匿名额度小；Perchance 网页版可由用户自己填词使用；AI Horde 成人通道排队兜底，返回图必须亲眼验图确认尺度，文件存在不等于达标。
 - 调度自动：有 Key 的快源优先，免注册源顺序回退，限流/失败自动换源，用户不用选源头。
 
@@ -37,7 +37,7 @@ description: 免费聚合生图技能。一个出口调度多家免费生图源�
 
 ## 按注册难度排序（从易到难，照顺序弄）
 
-**第 0 档 免注册，装上直接用**：Pollinations、OVHcloud、AI Horde（普通+成人）、Perchance（网页，用户自用）、Raphael、Craiyon、Fotor、Hotpot、BFL Playground。
+**第 0 档 免注册，装上直接用**：GrexLabs、Pollinations、OVHcloud、AI Horde（普通+成人）、Perchance（网页，用户自用）、Raphael、Craiyon、Fotor、Hotpot、BFL Playground。
 
 **第 1 档 邮箱注册免绑卡，拿 Key 接出口（优先弄这档）**：Cloudflare Workers AI（每天约 170 张，最值）、Hugging Face（成人档主力，约 8 张/天/号）、Agnes AI（免费）、LightCanvas（每天 10 张）、NovAI（免费模型每天 10 次）、imageapi.org（每天 50 次）、Runware（送 $2 约 1000 张）、WaveSpeed（送 $1）、Stability（送 25 credits）、Yir（送 $0.30）、Replicate（少量）。
 
